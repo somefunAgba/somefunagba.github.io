@@ -379,7 +379,7 @@
   },"54": {
     "doc": "Home",
     "title": "Topics for Future Exploration",
-    "content": ". Generative AI: Diffusion and Filtering . Filters and the Foundations of Reinforcement Learning . ",
+    "content": ". State Estimation and Decoupled Weight Decay . Generative AI: Diffusion and Filtering . The Signal processing Face of Reinforcement Learning . ",
     "url": "/#topics-for-future-exploration",
     
     "relUrl": "/#topics-for-future-exploration"
