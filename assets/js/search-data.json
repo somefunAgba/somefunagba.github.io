@@ -372,7 +372,7 @@
   },"53": {
     "doc": "Home",
     "title": "Doctoral Research (Artificial Intelligence)",
-    "content": "My work focused on the study of stochastic gradient-based learning for training deep neural networks. Dissertation: Fundamental Signal Processing Elements in Accelerated Learning . A central question is: How can we move from heuristic algorithm designs to a principled, unified algrorithmic framework that automatically adapts and optimizes learning dynamics? . AutoSGM: A Unified Framework for Accelerated Learning . Understanding Momentum Through a First-order Filter Design Perspective . A Variational Trust-Region Framework for Learning-Rate Annealing . ",
+    "content": "Dissertation: Fundamental Signal Processing Elements in Accelerated Learning . A central question is: How can we move from heuristic algorithm designs to a principled, unified algrorithmic framework that automatically adapts and optimizes learning dynamics? . AutoSGM: A Unified Framework for Accelerated Learning . Understanding Momentum Through a First-order Filter Design Perspective . A Variational Trust-Region Framework for Learning-Rate Annealing . ",
     "url": "/#doctoral-research-artificial-intelligence",
     
     "relUrl": "/#doctoral-research-artificial-intelligence"
