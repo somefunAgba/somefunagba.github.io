@@ -379,7 +379,7 @@
   },"54": {
     "doc": "Home",
     "title": "Topics for Future Exploration",
-    "content": ". State Estimation and Decoupled Weight Decay . Temporal Differences: The Signal processing Face of Reinforcement Learning . Generative AI: Diffusion and Filtering . ",
+    "content": ". Blind State Estimation and Decoupled Weight Decay . Temporal Differences: The Signal processing Face of Reinforcement Learning . Generative AI: Diffusion and Filtering . ",
     "url": "/#topics-for-future-exploration",
     
     "relUrl": "/#topics-for-future-exploration"
