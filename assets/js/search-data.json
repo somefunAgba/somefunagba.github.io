@@ -379,7 +379,7 @@
   },"54": {
     "doc": "Home",
     "title": "Topics for Future Exploration",
-    "content": "The following are topics, I am currently working on, in no particular order . Blind State Estimation and Decoupled Weight Decay . RL Foundations: A Modern Introduction to Temporal Differences . Generative AI: Diffusion and Filtering . ",
+    "content": "The following are topics, I am currently working on, in no particular order. Blind State Estimation and Decoupled Weight Decay . RL Foundations: A Modern Introduction to Temporal Differences . Generative AI: Diffusion and Filtering . ",
     "url": "/#topics-for-future-exploration",
     
     "relUrl": "/#topics-for-future-exploration"
