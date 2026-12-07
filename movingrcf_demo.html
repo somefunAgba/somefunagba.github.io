@@ -12,7 +12,7 @@
       base-window differences, whose cumulative tail recovers the decay window; BVP settings alter timing.
       Available schedules are Appendix Algorithms 2-4 plus the paper's Q-function window.
     - Eqs. 119/120 show three states; Eq. 84 + 126 compares two. BVP controls apply only to Eq. 84 + 126.
-    - CENTER is the fixed target w*; seeded Gaussian gradient noise provides the stochasticity.
+    - CENTER is the fixed target w*; seeded Gaussian gradient noise provides the stochasticity. Coordinate-wise RMS normalization is optional.
     - Startup defaults to Eq. 84 + 126 and Algorithm 4 (L'=1). Reset reseeds noise; Stop pauses in place.
     - MathJax is loaded from jsDelivr; a visible equation-panel message reports load or typesetting errors.
   -->
@@ -164,6 +164,7 @@
     .legend-item { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; }
     .legend-swatch { width: 7px; height: 7px; border-radius: 50%; }
     .legend-swatch.peak { border-radius: 1px; transform: rotate(45deg); }
+    .legend-swatch.valley { width: 9px; height: 9px; border: 1px solid #26303a; outline: 2px solid rgb(255 209 102 / 40%); }
     .legend-swatch.target { border: 1px solid var(--ink); outline: 2px solid rgb(131 217 155 / 38%); }
     .illustration-caveat { margin: 6px 0 0; color: var(--faint); font-size: 8px; line-height: 1.4; }
     .movement-section { margin-top: 0; }
@@ -195,6 +196,7 @@
     .speed-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 9px; }
     .speed-label { display: inline-flex; align-items: baseline; gap: .35em; white-space: nowrap; }
     .speed-control input { width: 88px; accent-color: var(--blue); }
+    .speed-control input[type="checkbox"] { width: auto; accent-color: var(--teal); }
     .readout { gap: 15px; white-space: nowrap; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
     .readout strong { color: var(--ink); font-size: 11px; font-weight: 710; }
     .readout .eta { color: var(--teal); }
@@ -277,7 +279,7 @@
       <div class="section-heading schedule-heading">
         <div>
           <h2 class="section-title" id="scheduleTitle">BVP profile &amp; window function</h2>
-          <p class="section-note">Set \(m\) and \(\varepsilon\) directly, then choose an appendix window or the Q-function schedule.</p>
+          <p class="section-note">Set \(m\) and \(\varepsilon\) directly, then select a schedule.</p>
         </div>
       </div>
       <div class="profile-controls" aria-label="BVP profile parameters">
@@ -291,7 +293,7 @@
         </label>
         <p class="profile-note"><span id="profileName">4-point warmup-stable-decay</span> · \(m+\varepsilon&lt;1\).</p>
       </div>
-      <p class="algorithm-heading">Appendix windows and Q-function</p>
+      <p class="algorithm-heading">Selected window</p>
       <div class="algorithm-options" role="group" aria-label="Select window schedule">
         <button class="algorithm-card" type="button" data-algorithm="2" aria-pressed="false">
           <span class="algorithm-title">Algorithm 2</span>
@@ -306,8 +308,8 @@
           <span class="algorithm-detail">Exponential · EWMA</span>
         </button>
         <button class="algorithm-card" type="button" data-algorithm="5" aria-pressed="false">
-          <span class="algorithm-title">Q-function</span>
-          <span class="algorithm-detail">Gaussian annealing</span>
+          <span class="algorithm-title">Gaussian kernel</span>
+          <span class="algorithm-detail">Q-function annealing</span>
         </button>
       </div>
       <div class="algorithm-parameters" aria-label="Window function parameters">
@@ -333,13 +335,13 @@
       </div>
     </section>
 
-    <!-- Parameter landscape, corresponding averaging kernel, learning-rate window, and movement -->
+    <!-- Parameter landscape, parameter-averaging kernel, step-size schedule, and movement -->
     <section class="workspace" aria-label="Parameter and schedule visualizations">
       <article class="panel landscape-panel" aria-labelledby="landscapeTitle">
         <div class="panel-heading">
           <div>
             <h2 class="section-title" id="landscapeTitle">Parameter space</h2>
-            <p class="section-note">Nonconvex contours · peaks, valleys &amp; noisy iterates</p>
+            <p class="section-note">Nonconvex contours · peaks, valleys &amp; iterates</p>
           </div>
           <span class="section-note" id="landscapeMode">Three state traces</span>
         </div>
@@ -355,12 +357,12 @@
         </section>
       </article>
 
-      <aside class="panel side-panel" aria-label="Averaging kernel, schedule, and update details">
+      <aside class="panel side-panel" aria-label="Parameter-averaging kernel, step-size schedule, and update details">
         <div class="schedule-kernel-row">
           <section aria-labelledby="kernelChartTitle">
             <div class="panel-heading">
               <div>
-                <h2 class="section-title" id="kernelChartTitle">Averaging kernel</h2>
+                <h2 class="section-title" id="kernelChartTitle">Parameter Averaging Kernel</h2>
                 <p class="section-note" id="kernelName">Algorithm 2 · Linear</p>
               </div>
             </div>
@@ -373,12 +375,12 @@
           <section aria-labelledby="scheduleChartTitle">
             <div class="panel-heading">
               <div>
-                <h2 class="section-title" id="scheduleChartTitle">Learning-rate windows</h2>
+                <h2 class="section-title" id="scheduleChartTitle">Step-size schedule</h2>
                 <p class="section-note" id="scheduleName">Algorithm 2 · Linear</p>
               </div>
             </div>
-            <canvas id="scheduleChart" aria-label="Complementary learning-rate windows phi and phi-hat over normalized training time"></canvas>
-            <div class="schedule-legend" aria-label="Learning-rate window curves">
+            <canvas id="scheduleChart" aria-label="Complementary step-size schedules phi and phi-hat over normalized training time"></canvas>
+            <div class="schedule-legend" aria-label="Step-size schedule curves">
               <span class="schedule-legend-item"><span class="schedule-legend-line phi"></span>\(\phi\)</span>
               <span class="schedule-legend-item"><span class="schedule-legend-line hat-phi"></span>\(\hat{\phi}\)</span>
             </div>
@@ -394,7 +396,7 @@
           <canvas id="movementChart" aria-label="Log-scale per-iteration movement for each active state"></canvas>
           <p class="movement-readout" id="movementReadout" aria-live="polite"></p>
         </section>
-        <p class="toy-note">Toy model: \(f(w)=0.2\lVert w-w^\ast\rVert^2-0.6\sum_i\cos(2(w_i-w_i^\ast))\).<br><br>Per-coordinate RMS step: \(d_i(w)=-\mu\frac{\partial_i f+\sigma\xi_i}{\sqrt{(\partial_i f)^2+\sigma^2}}\), \(\xi_i\sim\mathcal{N}(0,1)\).</p>
+        <p class="toy-note">Toy model: \(f(w)=0.2\lVert w-w^\ast\rVert^2-0.6\sum_i\cos(2(w_i-w_i^\ast))\).<br><br><span id="stepFormula">Per-coordinate RMS-normalized step: \(d_i(w)=-\mu\frac{\partial_i f+\sigma\xi_i}{\sqrt{(\partial_i f)^2+\sigma^2+\epsilon}}\), \(\epsilon=10^{-6}\), \(\xi_i\sim\mathcal{N}(0,1)\).</span></p>
       </aside>
     </section>
 
@@ -406,9 +408,10 @@
         <button type="button" id="stepButton" aria-label="Advance one iteration">Step once</button>
         <button type="button" id="resetButton" aria-label="Reset animation">↺ Reset</button>
         <span class="transport-break" aria-hidden="true"></span>
-        <label class="speed-control" for="muInput"><span class="speed-label">RMS step-size scale <span>\(\mu\)</span></span><input id="muInput" type="range" min="0.05" max="0.50" step="0.01" value="0.22"><span id="muValue">0.22</span></label>
+        <label class="speed-control" for="rmsNormalizationInput"><input id="rmsNormalizationInput" type="checkbox" checked> Coordinate-wise RMS normalization</label>
+        <label class="speed-control" for="muInput"><span class="speed-label">Step-size scale <span>\(\mu\)</span></span><input id="muInput" type="range" min="0.05" max="0.50" step="0.01" value="0.30"><span id="muValue">0.30</span></label>
         <label class="speed-control" for="noiseInput">Gradient noise \(\sigma\) <input id="noiseInput" type="range" min="0" max="1" step="0.05" value="1"><span id="noiseValue">1.00</span></label>
-        <label class="speed-control" for="speedInput">Speed <input id="speedInput" type="range" min="1" max="18" value="18"><span id="speedValue">18 steps/s</span></label>
+        <label class="speed-control" for="speedInput">Speed <input id="speedInput" type="range" min="1" max="120" value="60"><span id="speedValue">60 steps/s</span></label>
       </div>
       <div class="readout" aria-live="polite">
         <span>Iteration <strong id="iterationValue">0 / 500</strong></span>
@@ -417,11 +420,11 @@
     </section>
 
     <footer class="footer">
-      <span>Profile: normalized BVP \((m,\varepsilon)\) · window: Appendix Algorithms 2–4 and Q-function.</span>
+      <span>Profile: normalized BVP \((m,\varepsilon)\) · window: selected schedule.</span>
       <span>Animation starts on load; Stop pauses at the current iterate.</span>
     </footer>
     <!-- Paper attribution -->
-    <p class="paper-credit">Based on <cite>A Variational Trust-Region Framework for Learning-Rate Annealing</cite> by Oluwasegun Somefun and V. John Mathews.</p>
+    <p class="paper-credit">© 2026 · Based on <cite>A Variational Trust-Region Framework for Learning-Rate Annealing</cite> by Oluwasegun Somefun and V. John Mathews.</p>
   </main>
 
   <!-- MathJax handles TeX in DOM labels; canvas plots use readable text glyphs. -->
@@ -440,11 +443,13 @@
 
     // --- Constants and update-rule definitions ---
     const HORIZON = 500;
+    const RMS_EPSILON = 1e-6;
     const INITIAL = [-2.7, 2.15];
     const CENTER = [1.05, -0.78];
     const COLORS = ["#70a5ff", "#54d6c1", "#ffb86b"];
     const PEAK_COLOR = "#d18bff";
-    const VALLEY_COLOR = "#83d99b";
+    const LOCAL_VALLEY_COLOR = "#ffd166";
+    const TARGET_COLOR = "#83d99b";
     const chartColors = getComputedStyle(document.documentElement);
     const KERNEL_COLOR = chartColors.getPropertyValue("--kernel-color").trim();
     const PHI_COLOR = chartColors.getPropertyValue("--phi-color").trim();
@@ -515,8 +520,9 @@
       epsilon: 0,
       root: 1,
       lambda: 1,
-      mu: 0.22,
+      mu: 0.30,
       noise: 1,
+      rmsNormalization: true,
       randomState: 0xC0FFEE,
       iteration: 0,
       playing: false,
@@ -641,7 +647,7 @@
       typesetMath(windowFormula);
     }
 
-    // --- Toy objective, analytic gradient, and noisy step direction ---
+    // --- Toy objective, analytic gradient, and step direction ---
     function gradient(point) {
       const dx = point[0] - CENTER[0];
       const dy = point[1] - CENTER[1];
@@ -693,13 +699,22 @@
       const magnitude = Math.sqrt(-2 * Math.log(uniformA));
       const noiseX = magnitude * Math.cos(2 * Math.PI * uniformB);
       const noiseY = magnitude * Math.sin(2 * Math.PI * uniformB);
-      // For unit-variance Gaussian noise, each coordinate's exact RMS is sqrt(g^2 + sigma^2).
-      const rmsX = Math.hypot(grad[0], state.noise);
-      const rmsY = Math.hypot(grad[1], state.noise);
+      // Add epsilon inside the RMS estimate to keep the denominator positive.
+      const rmsX = state.rmsNormalization ? Math.sqrt(grad[0] ** 2 + state.noise ** 2 + RMS_EPSILON) : 1;
+      const rmsY = state.rmsNormalization ? Math.sqrt(grad[1] ** 2 + state.noise ** 2 + RMS_EPSILON) : 1;
       return [
-        -state.mu * (rmsX === 0 ? 0 : (grad[0] + state.noise * noiseX) / rmsX),
-        -state.mu * (rmsY === 0 ? 0 : (grad[1] + state.noise * noiseY) / rmsY)
+        -state.mu * (grad[0] + state.noise * noiseX) / rmsX,
+        -state.mu * (grad[1] + state.noise * noiseY) / rmsY
       ];
+    }
+
+    function updateStepFormula() {
+      const stepFormula = document.getElementById("stepFormula");
+      clearMath(stepFormula);
+      stepFormula.innerHTML = state.rmsNormalization
+        ? String.raw`Per-coordinate RMS-normalized step: \(d_i(w)=-\mu\frac{\partial_i f+\sigma\xi_i}{\sqrt{(\partial_i f)^2+\sigma^2+\epsilon}}\), \(\epsilon=10^{-6}\), \(\xi_i\sim\mathcal{N}(0,1)\).`
+        : String.raw`Per-coordinate unnormalized step: \(d_i(w)=-\mu(\partial_i f+\sigma\xi_i)\), \(\xi_i\sim\mathcal{N}(0,1)\).`;
+      typesetMath(stepFormula);
     }
 
     function add(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
@@ -953,16 +968,32 @@
       valleys.forEach(point => {
         if (Math.hypot(point[0] - CENTER[0], point[1] - CENTER[1]) < 0.05) return;
         const [x, y] = map(point);
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, 22);
+        glow.addColorStop(0, "rgb(255 209 102 / 46%)");
+        glow.addColorStop(0.35, "rgb(255 209 102 / 22%)");
+        glow.addColorStop(1, "rgb(255 209 102 / 0%)");
         ctx.beginPath();
-        ctx.arc(x, y, 3.5, 0, 2 * Math.PI);
-        ctx.fillStyle = VALLEY_COLOR;
+        ctx.arc(x, y, 22, 0, 2 * Math.PI);
+        ctx.fillStyle = glow;
         ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, 2 * Math.PI);
+        ctx.strokeStyle = "rgb(255 209 102 / 78%)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, 2 * Math.PI);
+        ctx.fillStyle = LOCAL_VALLEY_COLOR;
+        ctx.fill();
+        ctx.strokeStyle = "#141b24";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
       });
 
       const target = map(CENTER);
       ctx.beginPath();
-      ctx.arc(target[0], target[1], 4, 0, 2 * Math.PI);
-      ctx.fillStyle = VALLEY_COLOR;
+      ctx.arc(target[0], target[1], 5, 0, 2 * Math.PI);
+      ctx.fillStyle = TARGET_COLOR;
       ctx.fill();
       ctx.strokeStyle = "rgb(131 217 155 / 38%)";
       ctx.lineWidth = 5;
@@ -1002,8 +1033,10 @@
         ctx.fillStyle = COLORS[index];
         ctx.font = "10px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
-        ctx.textBaseline = "bottom";
-        ctx.fillText(canvasMathLabel(labels[index]), x + 8, y - 6);
+        const isEquationComparison = state.equation === "84-126";
+        ctx.textBaseline = isEquationComparison && index === 0 ? "top" : "bottom";
+        const labelY = isEquationComparison ? y + (index === 0 ? 10 : -10) : y - 6;
+        ctx.fillText(canvasMathLabel(labels[index]), x + 8, labelY);
       });
 
       ctx.fillStyle = "#8190a4";
@@ -1259,8 +1292,8 @@
       });
       [
         { name: "Local peak", color: PEAK_COLOR, marker: "peak" },
-        { name: "Local valley", color: VALLEY_COLOR, marker: "valley" },
-        { name: "Fixed target w*", color: VALLEY_COLOR, marker: "target" }
+        { name: "Local valley", color: LOCAL_VALLEY_COLOR, marker: "valley" },
+        { name: "Fixed target w*", color: TARGET_COLOR, marker: "target" }
       ].forEach(({ name, color, marker }) => {
         const item = document.createElement("span");
         item.className = "legend-item";
@@ -1320,6 +1353,7 @@
       state.model = createModel(state.equation);
       updateLegend();
       updateEquationDetails();
+      updateStepFormula();
       updateReadout();
       drawAll();
     }
@@ -1412,6 +1446,11 @@
     document.getElementById("noiseInput").addEventListener("input", event => {
       state.noise = Number(event.target.value);
       document.getElementById("noiseValue").textContent = state.noise.toFixed(2);
+      reset();
+    });
+    document.getElementById("rmsNormalizationInput").addEventListener("change", event => {
+      state.rmsNormalization = event.target.checked;
+      updateStepFormula();
       reset();
     });
 
