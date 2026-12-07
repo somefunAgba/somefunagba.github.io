@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151d">
+  <title>Iterate Lab — Learning-rate schedules</title>
+  <!--
+    Editor guide
+    - Source sections: styles, page structure, MathJax setup, simulation, canvas plots, and event wiring.
+    - Schedule path: normalized time -> BVP profile -> selected base window. The kernel uses adjacent
+      base-window differences, whose cumulative tail recovers the decay window; BVP settings alter timing.
+      Available schedules are Appendix Algorithms 2-4 plus the paper's Q-function window.
+    - Eqs. 119/120 show three states; Eq. 84 + 126 compares two. BVP controls apply only to Eq. 84 + 126.
+    - CENTER is the fixed target w*; seeded Gaussian gradient noise provides the stochasticity.
+    - Startup defaults to Eq. 84 + 126 and Algorithm 4 (L'=1). Reset reseeds noise; Stop pauses in place.
+    - MathJax is loaded from jsDelivr; a visible equation-panel message reports load or typesetting errors.
+  -->
+  <style>
+    /* Theme and document defaults */
+    :root {
+      color-scheme: dark;
+      --bg: #10151d;
+      --panel: #171e28;
+      --panel-raised: #1c2531;
+      --line: #2a3544;
+      --ink: #edf2f8;
+      --muted: #91a0b3;
+      --faint: #647387;
+      --blue: #70a5ff;
+      --teal: #54d6c1;
+      --orange: #ffb86b;
+      --violet: #c39bff;
+      --green: #83d99b;
+      --kernel-color: #ff4d9d;
+      --phi-color: #ffe45e;
+      --hat-phi-color: #00c2ff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 18% -10%, rgb(91 135 204 / 13%), transparent 34rem),
+        var(--bg);
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    /* Brand, page header, and introductory copy */
+    .shell { width: min(1320px, calc(100% - 48px)); margin: 0 auto; padding: 26px 0 34px; }
+    .topbar, .brand, .topbar-meta, .section-heading, .transport, .readout, .equation-heading, .legend, .schedule-label {
+      display: flex;
+      align-items: center;
+    }
+    .topbar, .section-heading, .equation-heading { justify-content: space-between; gap: 18px; }
+    .brand { gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid rgb(112 165 255 / 28%);
+      border-radius: 12px;
+      color: var(--blue);
+      background: rgb(112 165 255 / 10%);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -.08em;
+    }
+    .eyebrow { margin: 0 0 2px; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    .brand-name { margin: 0; font-size: 13px; font-weight: 700; }
+    .topbar-meta { gap: 9px; color: var(--muted); font-size: 11px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 4px rgb(84 214 193 / 10%); }
+
+    .intro { padding: 38px 0 24px; }
+    .intro h1 { margin: 0; font-size: clamp(27px, 4vw, 37px); font-weight: 730; letter-spacing: -.045em; line-height: 1.12; }
+    .intro p { max-width: 710px; margin: 9px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+
+    /* Shared panels and update-rule selection */
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(145deg, rgb(29 38 51 / 92%), rgb(22 29 39 / 97%));
+      box-shadow: 0 16px 38px rgb(0 0 0 / 15%);
+    }
+    .equation-panel { padding: 17px 19px 16px; }
+    .section-heading { align-items: flex-start; margin-bottom: 13px; }
+    .section-title { margin: 0; font-size: 12px; font-weight: 730; letter-spacing: .01em; }
+    .section-note { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
+    .equation-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .equation-tab, .algorithm-card, .transport button {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #19212c;
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .equation-tab { min-height: 62px; padding: 10px 12px; text-align: left; }
+    .equation-tab:hover, .algorithm-card:hover, .transport button:hover { border-color: #50627a; background: #202b39; }
+    .equation-tab[aria-pressed="true"] { border-color: rgb(112 165 255 / 68%); background: rgb(112 165 255 / 10%); box-shadow: inset 0 0 0 1px rgb(112 165 255 / 10%); }
+    .tab-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tab-eq { color: var(--blue); font-size: 13px; font-weight: 760; }
+    .tab-count { color: var(--muted); font-size: 9px; font-weight: 700; }
+    .tab-name { display: block; margin-top: 5px; color: #d3dce8; font-size: 10px; }
+
+    /* BVP profile and appendix schedule controls */
+    .schedule-panel { margin-top: 12px; padding: 14px 19px 16px; }
+    .schedule-heading { margin-bottom: 11px; }
+    .profile-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
+    .profile-control { display: grid; gap: 7px; color: var(--muted); font-size: 10px; }
+    .profile-control span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .profile-control output { color: var(--teal); font-variant-numeric: tabular-nums; font-weight: 720; }
+    .profile-control input, .parameter-control input { width: 100%; accent-color: var(--teal); }
+    .profile-control input:disabled { cursor: not-allowed; opacity: .45; }
+    .profile-note { grid-column: 1 / -1; margin: -4px 0 0; color: var(--faint); font-size: 9px; line-height: 1.5; }
+    .algorithm-heading { margin: 15px 0 8px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .algorithm-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .algorithm-card { display: flex; min-height: 38px; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: #19212c; cursor: pointer; text-align: left; transition: border-color .16s ease, background .16s ease; }
+    .algorithm-card[aria-pressed="true"] { border-color: rgb(84 214 193 / 64%); background: rgb(84 214 193 / 8%); }
+    .algorithm-title { display: block; color: #e3ebf5; font-size: 10px; font-weight: 710; }
+    .algorithm-detail { color: var(--muted); font-size: 9px; }
+    .algorithm-parameters { display: flex; gap: 18px; margin-top: 11px; }
+    .parameter-control { display: grid; min-width: 130px; gap: 5px; color: var(--muted); font-size: 9px; }
+    .parameter-control > span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .parameter-symbol { margin-left: .18em; }
+    .parameter-control output { color: var(--teal); font-variant-numeric: tabular-nums; }
+    .parameter-control[hidden] { display: none; }
+    .profile-formulas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .profile-formula-label { display: block; margin-bottom: 4px; color: var(--faint); font-size: 8px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+    .profile-formula { color: #cbd6e5; font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 12px; line-height: 1.65; }
+    .profile-formula-note { display: block; margin-top: 2px; color: var(--faint); font-size: 8px; }
+
+    /* Visualization workspace, charts, and equation details */
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; margin-top: 12px; }
+    .landscape-panel, .side-panel { min-width: 0; padding: 17px 18px; }
+    .side-panel { display: flex; flex-direction: column; justify-content: space-between; }
+    .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .panel-heading .section-note { margin-top: 4px; }
+    .landscape-wrap { position: relative; margin-top: 8px; }
+    canvas { display: block; width: 100%; }
+    #landscape { height: 376px; }
+    .schedule-kernel-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .schedule-kernel-row > section { min-width: 0; }
+    #kernelChart, #scheduleChart { height: 220px; margin-top: 6px; }
+    .kernel-note { margin: 3px 0 0; color: var(--faint); font-size: 8px; line-height: 1.45; }
+    .kernel-note-formula, .kernel-note-timing { display: block; }
+    .kernel-note-timing { white-space: nowrap; }
+    .schedule-legend { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; color: var(--muted); }
+    .schedule-legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; }
+    .schedule-legend-line { width: 14px; height: 2px; border-radius: 2px; }
+    .schedule-legend-line.phi { background: var(--phi-color); }
+    .schedule-legend-line.hat-phi { background: var(--hat-phi-color); }
+    #movementChart { height: 190px; margin-top: 5px; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 7px 12px; margin-top: 9px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; }
+    .legend-swatch { width: 7px; height: 7px; border-radius: 50%; }
+    .legend-swatch.peak { border-radius: 1px; transform: rotate(45deg); }
+    .legend-swatch.target { border: 1px solid var(--ink); outline: 2px solid rgb(131 217 155 / 38%); }
+    .illustration-caveat { margin: 6px 0 0; color: var(--faint); font-size: 8px; line-height: 1.4; }
+    .movement-section { margin-top: 0; }
+    .movement-readout { margin: 3px 0 0; color: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; line-height: 1.5; }
+    .side-panel .panel-heading { min-height: 36px; }
+    .equation-display {
+      min-height: 72px;
+      margin-top: 15px;
+      padding: 13px 12px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgb(13 18 25 / 40%);
+    }
+    .equation-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid rgb(42 53 68 / 68%); }
+    .equation-row:last-child { border-bottom: 0; }
+    .math-line { display: block; max-width: 100%; overflow-x: auto; color: #e8eff9; font-size: clamp(12px, 1.05vw, 15px); line-height: 1.8; text-align: center; white-space: nowrap; }
+    .equation-number { color: var(--faint); font-family: "Cambria Math", "Times New Roman", serif; font-size: 10px; text-align: right; }
+    .equation-caption { margin: 6px 0 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .math-renderer-error { margin: 6px 0 0; color: #ff9c9c; font-size: 9px; line-height: 1.5; }
+    .toy-note { margin: 10px 0 0; color: var(--faint); font-size: 9px; line-height: 1.5; }
+
+    /* Animation controls, readouts, and attribution */
+    .transport-panel { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 13px 17px; }
+    .transport { flex-wrap: wrap; gap: 7px; }
+    .transport-break { flex: 0 0 100%; height: 0; }
+    .transport button { min-height: 34px; padding: 7px 12px; color: #d9e3ef; font-size: 10px; font-weight: 680; }
+    .transport button.primary { border-color: rgb(112 165 255 / 58%); color: #eaf2ff; background: rgb(112 165 255 / 17%); }
+    .transport button:focus-visible, .equation-tab:focus-visible, .algorithm-card:focus-visible, input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .speed-control { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 9px; }
+    .speed-label { display: inline-flex; align-items: baseline; gap: .35em; white-space: nowrap; }
+    .speed-control input { width: 88px; accent-color: var(--blue); }
+    .readout { gap: 15px; white-space: nowrap; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .readout strong { color: var(--ink); font-size: 11px; font-weight: 710; }
+    .readout .eta { color: var(--teal); }
+    .footer { display: flex; justify-content: space-between; gap: 12px; padding: 13px 3px 0; color: var(--faint); font-size: 9px; }
+    .paper-credit { margin: 5px 3px 0; color: var(--faint); font-size: 9px; line-height: 1.5; text-align: center; }
+
+    /* Responsive layout */
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+      #landscape { height: 330px; }
+      .transport-panel { align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 680px) {
+      .shell { width: min(100% - 28px, 560px); padding-top: 18px; }
+      .intro { padding: 30px 0 20px; }
+      .equation-panel, .schedule-panel, .landscape-panel, .side-panel { padding-right: 13px; padding-left: 13px; }
+      .equation-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .profile-controls, .algorithm-options { grid-template-columns: 1fr; }
+      .profile-formulas { grid-template-columns: 1fr; }
+      .profile-note { grid-column: auto; }
+      .algorithm-parameters { flex-wrap: wrap; }
+      .schedule-kernel-row { grid-template-columns: 1fr; }
+      .math-line { font-size: 12px; white-space: normal; }
+      .workspace { grid-template-columns: 1fr; }
+      #landscape { height: 300px; }
+      .transport-panel { padding-right: 13px; padding-left: 13px; }
+      .readout { gap: 10px; }
+      .footer { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <!-- Brand and overview -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">iL</div>
+        <div>
+          <p class="eyebrow">A stochastic gradient optimizer playground</p>
+          <p class="brand-name">Iterate Lab</p>
+        </div>
+      </div>
+      <div class="topbar-meta"><span class="live-dot" aria-hidden="true"></span><span>2D parameter demo</span></div>
+    </header>
+
+    <section class="intro">
+      <h1>See the iterates move.</h1>
+      <p>Explore how the paper’s update rules shape trajectories on a two-parameter loss surface. Tune the boundary-value problem (BVP) profile with \(m\) and \(\varepsilon\), select a window (Algorithms 2–4 or Q-function), and animate the resulting parameter states.</p>
+    </section>
+
+    <!-- Select the update rule and number of displayed states -->
+    <section class="panel equation-panel" aria-labelledby="equationTitle">
+      <div class="section-heading">
+        <div>
+          <h2 class="section-title" id="equationTitle">Update rule</h2>
+          <p class="section-note">Equations 119 and 120 expose three states; compare 84 and 126 together as two iterates.</p>
+        </div>
+      </div>
+      <div class="equation-tabs" role="group" aria-label="Select update equation">
+        <button class="equation-tab" type="button" data-equation="119" aria-pressed="false">
+          <span class="tab-topline"><span class="tab-eq">Eq. 119</span><span class="tab-count">3 iterates</span></span>
+          <span class="tab-name">Residual-state form</span>
+        </button>
+        <button class="equation-tab" type="button" data-equation="120" aria-pressed="false">
+          <span class="tab-topline"><span class="tab-eq">Eq. 120</span><span class="tab-count">3 iterates</span></span>
+          <span class="tab-name">Equivalent realization</span>
+        </button>
+        <button class="equation-tab" type="button" data-equation="84-126" aria-pressed="true">
+          <span class="tab-topline"><span class="tab-eq">Eq. 84 + 126</span><span class="tab-count">2 iterates</span></span>
+          <span class="tab-name">Corrected average vs corrected residual-recentered update</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Configure the BVP profile and one of the appendix window algorithms -->
+    <section class="panel schedule-panel" aria-labelledby="scheduleTitle">
+      <div class="section-heading schedule-heading">
+        <div>
+          <h2 class="section-title" id="scheduleTitle">BVP profile &amp; window function</h2>
+          <p class="section-note">Set \(m\) and \(\varepsilon\) directly, then choose an appendix window or the Q-function schedule.</p>
+        </div>
+      </div>
+      <div class="profile-controls" aria-label="BVP profile parameters">
+        <label class="profile-control" for="mInput">
+          <span>Warmup \(m\) <output id="mValue" for="mInput">0.00</output></span>
+          <input id="mInput" type="range" min="0" max="0.99" step="0.01" value="0">
+        </label>
+        <label class="profile-control" for="epsilonInput">
+          <span>Plateau \(\varepsilon\) <output id="epsilonValue" for="epsilonInput">0.00</output></span>
+          <input id="epsilonInput" type="range" min="0" max="0.81" step="0.01" value="0">
+        </label>
+        <p class="profile-note"><span id="profileName">4-point warmup-stable-decay</span> · \(m+\varepsilon&lt;1\).</p>
+      </div>
+      <p class="algorithm-heading">Appendix windows and Q-function</p>
+      <div class="algorithm-options" role="group" aria-label="Select window schedule">
+        <button class="algorithm-card" type="button" data-algorithm="2" aria-pressed="false">
+          <span class="algorithm-title">Algorithm 2</span>
+          <span class="algorithm-detail">Linear</span>
+        </button>
+        <button class="algorithm-card" type="button" data-algorithm="3" aria-pressed="false">
+          <span class="algorithm-title">Algorithm 3</span>
+          <span class="algorithm-detail">Raised cosine</span>
+        </button>
+        <button class="algorithm-card" type="button" data-algorithm="4" aria-pressed="true">
+          <span class="algorithm-title">Algorithm 4</span>
+          <span class="algorithm-detail">Exponential · EWMA</span>
+        </button>
+        <button class="algorithm-card" type="button" data-algorithm="5" aria-pressed="false">
+          <span class="algorithm-title">Q-function</span>
+          <span class="algorithm-detail">Gaussian annealing</span>
+        </button>
+      </div>
+      <div class="algorithm-parameters" aria-label="Window function parameters">
+        <label class="parameter-control" id="rootControl" for="rootInput">
+          <span><span>Root <span class="parameter-symbol">\(p\)</span></span><output id="rootValue" for="rootInput">1.00</output></span>
+          <input id="rootInput" type="range" min="1" max="4" step="0.25" value="1">
+        </label>
+        <label class="parameter-control" id="lambdaControl" for="lambdaInput" hidden>
+          <span><span>Exponential <span class="parameter-symbol">\(L'\)</span></span><output id="lambdaValue" for="lambdaInput">1.00</output></span>
+          <input id="lambdaInput" type="range" min="1" max="10" step="0.25" value="1">
+        </label>
+      </div>
+      <div class="profile-formulas" aria-label="Selected profile and window formulas">
+        <div>
+          <span class="profile-formula-label">BVP profile · Algorithm 1</span>
+          <span class="profile-formula">\(x(r;m,\varepsilon)=1-\min\left\{\frac{r}{m},\,1,\,\frac{1-r}{1-m-\varepsilon}\right\}\)</span>
+          <small class="profile-formula-note">Omit \(r/m\) when \(m=0\).</small>
+        </div>
+        <div>
+          <span class="profile-formula-label">Window · <span id="windowAlgorithmName">Algorithm 2</span></span>
+          <span class="profile-formula" id="windowFormula">\(\phi_2(x;p)=(1-x)^{1/p}\)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Parameter landscape, corresponding averaging kernel, learning-rate window, and movement -->
+    <section class="workspace" aria-label="Parameter and schedule visualizations">
+      <article class="panel landscape-panel" aria-labelledby="landscapeTitle">
+        <div class="panel-heading">
+          <div>
+            <h2 class="section-title" id="landscapeTitle">Parameter space</h2>
+            <p class="section-note">Nonconvex contours · peaks, valleys &amp; noisy iterates</p>
+          </div>
+          <span class="section-note" id="landscapeMode">Three state traces</span>
+        </div>
+        <div class="landscape-wrap">
+          <canvas id="landscape" aria-label="Animated iterates on a nonconvex loss surface with peaks and valleys"></canvas>
+        </div>
+        <div class="chart-legend" id="iterateLegend" aria-label="Iterate legend"></div>
+        <p class="illustration-caveat">Illustrative 2D toy objective with seeded noise; trajectories are examples, not general convergence guarantees.</p>
+        <section class="equation-display" aria-live="polite" aria-label="Selected update equations">
+          <div id="formula"></div>
+          <p class="math-renderer-error" id="mathRendererError" role="alert" hidden>MathJax could not load. Check your internet connection, then reload the dashboard.</p>
+          <p class="equation-caption" id="equationCaption"></p>
+        </section>
+      </article>
+
+      <aside class="panel side-panel" aria-label="Averaging kernel, schedule, and update details">
+        <div class="schedule-kernel-row">
+          <section aria-labelledby="kernelChartTitle">
+            <div class="panel-heading">
+              <div>
+                <h2 class="section-title" id="kernelChartTitle">Averaging kernel</h2>
+                <p class="section-note" id="kernelName">Algorithm 2 · Linear</p>
+              </div>
+            </div>
+            <canvas id="kernelChart" aria-label="Normalized parameter-averaging kernel induced by the selected schedule"></canvas>
+            <p class="kernel-note">
+              <span class="kernel-note-formula">Base-window weights: \(a_k=\phi_{\mathrm{base}}((k-1)/\tau)-\phi_{\mathrm{base}}(k/\tau)\).</span>
+              <span class="kernel-note-timing">The BVP profile sets their timing.</span>
+            </p>
+          </section>
+          <section aria-labelledby="scheduleChartTitle">
+            <div class="panel-heading">
+              <div>
+                <h2 class="section-title" id="scheduleChartTitle">Learning-rate windows</h2>
+                <p class="section-note" id="scheduleName">Algorithm 2 · Linear</p>
+              </div>
+            </div>
+            <canvas id="scheduleChart" aria-label="Complementary learning-rate windows phi and phi-hat over normalized training time"></canvas>
+            <div class="schedule-legend" aria-label="Learning-rate window curves">
+              <span class="schedule-legend-item"><span class="schedule-legend-line phi"></span>\(\phi\)</span>
+              <span class="schedule-legend-item"><span class="schedule-legend-line hat-phi"></span>\(\hat{\phi}\)</span>
+            </div>
+          </section>
+        </div>
+        <section class="movement-section" id="movementSection" aria-labelledby="movementTitle">
+          <div class="panel-heading">
+            <div>
+              <h2 class="section-title" id="movementTitle">Step movement · log scale</h2>
+              <p class="section-note">Per-iteration change for each state; lower means steadier.</p>
+            </div>
+          </div>
+          <canvas id="movementChart" aria-label="Log-scale per-iteration movement for each active state"></canvas>
+          <p class="movement-readout" id="movementReadout" aria-live="polite"></p>
+        </section>
+        <p class="toy-note">Toy model: \(f(w)=0.2\lVert w-w^\ast\rVert^2-0.6\sum_i\cos(2(w_i-w_i^\ast))\).<br><br>Per-coordinate RMS step: \(d_i(w)=-\mu\frac{\partial_i f+\sigma\xi_i}{\sqrt{(\partial_i f)^2+\sigma^2}}\), \(\xi_i\sim\mathcal{N}(0,1)\).</p>
+      </aside>
+    </section>
+
+    <!-- Playback controls and live iteration readouts -->
+    <section class="panel transport-panel" aria-label="Animation controls">
+      <div class="transport">
+        <button class="primary" type="button" id="playButton" aria-label="Play animation">▶ Play</button>
+        <button type="button" id="stopButton" aria-label="Stop animation">■ Stop</button>
+        <button type="button" id="stepButton" aria-label="Advance one iteration">Step once</button>
+        <button type="button" id="resetButton" aria-label="Reset animation">↺ Reset</button>
+        <span class="transport-break" aria-hidden="true"></span>
+        <label class="speed-control" for="muInput"><span class="speed-label">RMS step-size scale <span>\(\mu\)</span></span><input id="muInput" type="range" min="0.05" max="0.50" step="0.01" value="0.22"><span id="muValue">0.22</span></label>
+        <label class="speed-control" for="noiseInput">Gradient noise \(\sigma\) <input id="noiseInput" type="range" min="0" max="1" step="0.05" value="1"><span id="noiseValue">1.00</span></label>
+        <label class="speed-control" for="speedInput">Speed <input id="speedInput" type="range" min="1" max="18" value="18"><span id="speedValue">18 steps/s</span></label>
+      </div>
+      <div class="readout" aria-live="polite">
+        <span>Iteration <strong id="iterationValue">0 / 500</strong></span>
+        <span>\(\phi/\hat{\phi}\) <strong class="eta" id="phiValue">1.000 / 0.000</strong></span>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Profile: normalized BVP \((m,\varepsilon)\) · window: Appendix Algorithms 2–4 and Q-function.</span>
+      <span>Animation starts on load; Stop pauses at the current iterate.</span>
+    </footer>
+    <!-- Paper attribution -->
+    <p class="paper-credit">Based on <cite>A Variational Trust-Region Framework for Learning-Rate Annealing</cite> by Oluwasegun Somefun and V. John Mathews.</p>
+  </main>
+
+  <!-- MathJax handles TeX in DOM labels; canvas plots use readable text glyphs. -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["\\(", "\\)"]],
+        displayMath: [["\\[", "\\]"]]
+      }
+    };
+  </script>
+  <script async id="mathJaxScript" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"
+    onerror="document.getElementById('mathRendererError').hidden = false; console.error('MathJax failed to load.');"></script>
+  <script>
+    "use strict";
+
+    // --- Constants and update-rule definitions ---
+    const HORIZON = 500;
+    const INITIAL = [-2.7, 2.15];
+    const CENTER = [1.05, -0.78];
+    const COLORS = ["#70a5ff", "#54d6c1", "#ffb86b"];
+    const PEAK_COLOR = "#d18bff";
+    const VALLEY_COLOR = "#83d99b";
+    const chartColors = getComputedStyle(document.documentElement);
+    const KERNEL_COLOR = chartColors.getPropertyValue("--kernel-color").trim();
+    const PHI_COLOR = chartColors.getPropertyValue("--phi-color").trim();
+    const HAT_PHI_COLOR = chartColors.getPropertyValue("--hat-phi-color").trim();
+    const ALGORITHMS = {
+      "2": "Linear",
+      "3": "Raised cosine",
+      "4": "Exponential · EWMA",
+      "5": "Q-function annealing"
+    };
+    const EQUATIONS = {
+      "84": {
+        labels: ["Corrected weighted average"],
+        formula: [
+          String.raw`\hat{w}_{t+1}=\hat{w}_t+\phi(t\mid\tau)d(\hat{w}_t)`
+        ],
+        caption: "Online realization of the corrected weighted average defined by the paper."
+      },
+      "84-126": {
+        labels: ["Eq. 84 · corrected weighted average", "Eq. 126 · corrected residual-recentered update"],
+        formula: [
+          String.raw`\hat{w}_{t+1}=\hat{w}_t+\phi(t\mid\tau)d(\hat{w}_t)`,
+          String.raw`\tilde{w}_{t+1}=\tilde{w}_t+\hat{\phi}(t\mid\tau)d(\tilde{w}_t)`
+        ],
+        equationNumbers: ["84", "126"],
+        caption: "Eq. 84 realizes a corrected weighted average; Eq. 126 is the corrected update consistent with residual re-centering."
+      },
+      "119": {
+        labels: [
+          String.raw`\(w\) · base iterate`,
+          String.raw`\(\tilde{w}\) · weighted average`,
+          String.raw`\(\tilde{e}\) · residual state`
+        ],
+        formula: [
+          String.raw`w_{t+1}=w_t+d(w_t)`,
+          String.raw`\tilde{e}_{t+1}=\tilde{e}_t+\hat{\phi}(t\mid\tau)d(w_t)`,
+          String.raw`\tilde{w}_{t+1}=w_{t+1}-\tilde{e}_{t+1}`
+        ],
+        caption: String.raw`Three displayed states: the base iterate \(w\), weighted average \(\tilde{w}\), and residual state \(\tilde{e}\).`
+      },
+      "120": {
+        labels: [
+          String.raw`\(w\) · composed iterate`,
+          String.raw`\(\tilde{w}\) · weighted state`,
+          String.raw`\(\tilde{e}\) · residual state`
+        ],
+        formula: [
+          String.raw`\tilde{e}_{t+1}=\tilde{e}_t+\hat{\phi}(t\mid\tau)d(w_t)`,
+          String.raw`\tilde{w}_{t+1}=\tilde{w}_t+\phi(t\mid\tau)d(w_t)`,
+          String.raw`w_{t+1}=\tilde{w}_{t+1}+\tilde{e}_{t+1}`
+        ],
+        caption: String.raw`Three displayed states: the composed iterate \(w\), weighted state \(\tilde{w}\), and residual state \(\tilde{e}\).`
+      },
+      "126": {
+        labels: ["Corrected residual-recentered update"],
+        formula: [
+          String.raw`\tilde{w}_{t+1}=\tilde{w}_t+\hat{\phi}(t\mid\tau)d(\tilde{w}_t)`
+        ],
+        caption: "The paper's corrected update rule enforces consistency with the residual re-centering defined in Eq. 122."
+      }
+    };
+
+    // --- Initial application state and canvas references ---
+    const state = {
+      equation: "84-126",
+      algorithm: "4",
+      m: 0,
+      epsilon: 0,
+      root: 1,
+      lambda: 1,
+      mu: 0.22,
+      noise: 1,
+      randomState: 0xC0FFEE,
+      iteration: 0,
+      playing: false,
+      animationFrame: 0,
+      lastFrame: 0,
+      accumulated: 0,
+      model: null
+    };
+
+    const landscape = document.getElementById("landscape");
+    const kernelChart = document.getElementById("kernelChart");
+    const scheduleChart = document.getElementById("scheduleChart");
+    const playButton = document.getElementById("playButton");
+    let landscapeBackground = null;
+
+    // --- Schedule composition: normalized time -> BVP profile -> base window ---
+    function profileAt(r) {
+      const warmup = state.m > 0 ? Math.min(r / state.m, 1) : 1;
+      const decay = state.m + state.epsilon < 1
+        ? Math.min((1 - r) / (1 - state.m - state.epsilon), 1)
+        : 1;
+      return 1 - Math.max(0, Math.min(warmup, decay, 1));
+    }
+
+    // The Q-window's erf arguments stay bounded, so its convergent power series needs no library.
+    function errorFunction(x) {
+      const squared = x * x;
+      let term = x;
+      let sum = x;
+      for (let n = 1; n <= 18; n += 1) {
+        term *= -squared / n;
+        sum += term / (2 * n + 1);
+      }
+      return 2 * sum / Math.sqrt(Math.PI);
+    }
+
+    const Q_WINDOW_SCALE = Math.sqrt(Math.PI) / 2;
+    const Q_WINDOW_NORMALIZER = errorFunction(Q_WINDOW_SCALE);
+
+    function baseWindowAt(x) {
+      if (state.algorithm === "2") return Math.pow(1 - x, 1 / state.root);
+      if (state.algorithm === "3") return Math.pow(Math.cos(Math.PI * x / 2), 2 / state.root);
+      if (state.algorithm === "5") {
+        const argument = Q_WINDOW_SCALE * (2 * Math.max(0, Math.min(1, x)) - 1);
+        return 0.5 * (1 - errorFunction(argument) / Q_WINDOW_NORMALIZER);
+      }
+      const numerator = Math.exp(state.lambda) - Math.exp(state.lambda * x);
+      return Math.pow(Math.max(0, numerator / (Math.exp(state.lambda) - 1)), 1 / state.root);
+    }
+
+    function windowAt(step) {
+      const r = Math.max(0, Math.min(1, step / HORIZON));
+      return baseWindowAt(profileAt(r));
+    }
+
+    // --- Profile controls and MathJax-rendered schedule details ---
+    function updateProfileControls() {
+      const mInput = document.getElementById("mInput");
+      const epsilonInput = document.getElementById("epsilonInput");
+      const canTuneProfile = state.equation === "84-126";
+      if (!canTuneProfile) {
+        state.m = 0;
+        state.epsilon = 0;
+      }
+      mInput.disabled = !canTuneProfile;
+      epsilonInput.disabled = !canTuneProfile;
+      mInput.value = state.m.toFixed(2);
+      const maxEpsilon = Math.max(0, 0.99 - state.m);
+      epsilonInput.max = maxEpsilon.toFixed(2);
+      if (state.epsilon > maxEpsilon) {
+        state.epsilon = maxEpsilon;
+      }
+      epsilonInput.value = state.epsilon.toFixed(2);
+      document.getElementById("mValue").textContent = state.m.toFixed(2);
+      document.getElementById("epsilonValue").textContent = state.epsilon.toFixed(2);
+      const profileName = state.m === 0 && state.epsilon === 0
+        ? "2-point decay"
+        : state.m > 0 && state.epsilon > 0
+          ? "4-point warmup-stable-decay"
+          : state.m > 0
+            ? "3-point warmup-decay"
+            : "3-point stable-decay";
+      document.getElementById("profileName").textContent = profileName;
+    }
+
+    function clearMath(element) {
+      if (window.MathJax && typeof window.MathJax.typesetClear === "function") {
+        window.MathJax.typesetClear([element]);
+      }
+    }
+
+    function typesetMath(element) {
+      if (!window.MathJax || typeof window.MathJax.typesetPromise !== "function") return;
+      window.MathJax.typesetPromise([element]).catch(error => {
+        const status = document.getElementById("mathRendererError");
+        status.hidden = false;
+        status.textContent = "MathJax could not typeset the equations. See the browser console for details.";
+        console.error("MathJax typesetting failed.", error);
+      });
+    }
+
+    function updateAlgorithmControls() {
+      document.getElementById("rootValue").textContent = state.root.toFixed(2);
+      document.getElementById("lambdaValue").textContent = state.lambda.toFixed(2);
+      document.getElementById("rootControl").hidden = state.algorithm === "5";
+      document.getElementById("lambdaControl").hidden = state.algorithm !== "4";
+      document.getElementById("scheduleName").textContent = ALGORITHMS[state.algorithm];
+      const algorithmLabel = state.algorithm === "5"
+        ? ALGORITHMS[state.algorithm]
+        : `Algorithm ${state.algorithm} · ${ALGORITHMS[state.algorithm]}`;
+      document.getElementById("kernelName").textContent = `Corresponding to ${algorithmLabel}`;
+      document.getElementById("windowAlgorithmName").textContent = ALGORITHMS[state.algorithm];
+      const formulas = {
+        "2": String.raw`\phi_2(x;p)=(1-x)^{1/p}`,
+        "3": String.raw`\phi_3(x;p)=\cos^{2/p}\left(\frac{\pi x}{2}\right)`,
+        "4": String.raw`\phi_4(x;p,L')=\left(\frac{e^{L'}-e^{xL'}}{e^{L'}-1}\right)^{1/p}`,
+        "5": String.raw`\phi_Q(x)=\frac12\left[1-\frac{\operatorname{erf}\left(\frac{\sqrt{\pi}}{2}(2x-1)\right)}{\operatorname{erf}\left(\frac{\sqrt{\pi}}{2}\right)}\right]`
+      };
+      const windowFormula = document.getElementById("windowFormula");
+      clearMath(windowFormula);
+      windowFormula.innerHTML = `\\(${formulas[state.algorithm]}\\)`;
+      typesetMath(windowFormula);
+    }
+
+    // --- Toy objective, analytic gradient, and noisy step direction ---
+    function gradient(point) {
+      const dx = point[0] - CENTER[0];
+      const dy = point[1] - CENTER[1];
+      return [
+        0.4 * dx + 1.2 * Math.sin(2 * dx),
+        0.4 * dy + 1.2 * Math.sin(2 * dy)
+      ];
+    }
+
+    function loss(point) {
+      const dx = point[0] - CENTER[0];
+      const dy = point[1] - CENTER[1];
+      return 0.2 * (dx * dx + dy * dy) - 0.6 * (Math.cos(2 * dx) + Math.cos(2 * dy));
+    }
+
+    function axisExtrema(min, max) {
+      const derivative = value => 0.4 * value + 1.2 * Math.sin(2 * value);
+      const extrema = [];
+      const step = 0.04;
+      let left = min;
+      let leftValue = derivative(left);
+      for (let right = min + step; right <= max + step; right += step) {
+        const boundedRight = Math.min(right, max);
+        const rightValue = derivative(boundedRight);
+        if (leftValue * rightValue < 0) {
+          let low = left;
+          let high = boundedRight;
+          for (let iteration = 0; iteration < 32; iteration += 1) {
+            const middle = (low + high) / 2;
+            if (derivative(low) * derivative(middle) <= 0) high = middle;
+            else low = middle;
+          }
+          const value = (low + high) / 2;
+          extrema.push({ value, curvature: 0.4 + 2.4 * Math.cos(2 * value) });
+        }
+        left = boundedRight;
+        leftValue = rightValue;
+        if (boundedRight === max) break;
+      }
+      return extrema;
+    }
+
+    function difference(point) {
+      const grad = gradient(point);
+      state.randomState = (Math.imul(state.randomState, 1664525) + 1013904223) >>> 0;
+      const uniformA = Math.max(state.randomState / 4294967296, Number.EPSILON);
+      state.randomState = (Math.imul(state.randomState, 1664525) + 1013904223) >>> 0;
+      const uniformB = state.randomState / 4294967296;
+      const magnitude = Math.sqrt(-2 * Math.log(uniformA));
+      const noiseX = magnitude * Math.cos(2 * Math.PI * uniformB);
+      const noiseY = magnitude * Math.sin(2 * Math.PI * uniformB);
+      // For unit-variance Gaussian noise, each coordinate's exact RMS is sqrt(g^2 + sigma^2).
+      const rmsX = Math.hypot(grad[0], state.noise);
+      const rmsY = Math.hypot(grad[1], state.noise);
+      return [
+        -state.mu * (rmsX === 0 ? 0 : (grad[0] + state.noise * noiseX) / rmsX),
+        -state.mu * (rmsY === 0 ? 0 : (grad[1] + state.noise * noiseY) / rmsY)
+      ];
+    }
+
+    function add(a, b) { return [a[0] + b[0], a[1] + b[1]]; }
+    function subtract(a, b) { return [a[0] - b[0], a[1] - b[1]]; }
+    function scale(a, factor) { return [a[0] * factor, a[1] * factor]; }
+    function clone(point) { return [point[0], point[1]]; }
+
+    // --- Equation-specific state models and transitions ---
+    function createModel(equation) {
+      if (equation === "84-126") {
+        const points = [clone(INITIAL), clone(INITIAL)];
+        return { points, trails: points.map(point => [clone(point)]) };
+      }
+      if (equation === "84" || equation === "126") {
+        return { points: [clone(INITIAL)], trails: [[clone(INITIAL)]] };
+      }
+      const raw = clone(INITIAL);
+      const residual = [0, 0];
+      const weighted = clone(INITIAL);
+      const points = equation === "119"
+        ? [clone(raw), clone(raw), clone(residual)]
+        : [clone(raw), clone(weighted), clone(residual)];
+      return {
+        raw,
+        residual,
+        weighted,
+        points,
+        trails: points.map(point => [clone(point)])
+      };
+    }
+
+    function advance() {
+      if (state.iteration >= HORIZON) {
+        pause();
+        return;
+      }
+      state.iteration += 1;
+      const phi = windowAt(state.iteration);
+      const hatPhi = 1 - phi;
+      const model = state.model;
+      const equation = state.equation;
+
+      if (equation === "84-126") {
+        const [average, corrected] = model.points;
+        model.points = [
+          add(average, scale(difference(average), phi)),
+          add(corrected, scale(difference(corrected), hatPhi))
+        ];
+      } else if (equation === "84" || equation === "126") {
+        const point = model.points[0];
+        const coefficient = equation === "84" ? phi : hatPhi;
+        model.points[0] = add(point, scale(difference(point), coefficient));
+      } else if (equation === "119") {
+        const delta = difference(model.raw);
+        model.raw = add(model.raw, delta);
+        model.residual = add(model.residual, scale(delta, hatPhi));
+        model.points = [
+          clone(model.raw),
+          subtract(model.raw, model.residual),
+          clone(model.residual)
+        ];
+      } else {
+        const delta = difference(model.points[0]);
+        model.residual = add(model.residual, scale(delta, hatPhi));
+        model.weighted = add(model.weighted, scale(delta, phi));
+        model.points = [
+          add(model.weighted, model.residual),
+          clone(model.weighted),
+          clone(model.residual)
+        ];
+      }
+
+      model.points.forEach((point, index) => model.trails[index].push(clone(point)));
+      updateReadout();
+      drawAll();
+    }
+
+    // --- Canvas infrastructure and parameter-space landscape ---
+    function canvasContext(canvas) {
+      const bounds = canvas.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return null;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(bounds.width * ratio);
+      canvas.height = Math.round(bounds.height * ratio);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, bounds.width, bounds.height);
+      return { ctx, width: bounds.width, height: bounds.height };
+    }
+
+    function canvasMathLabel(label) {
+      const symbol = label.split(" · ")[0];
+      const symbols = {
+        [String.raw`\(w\)`]: "w",
+        [String.raw`\(\tilde{w}\)`]: "w\u0303",
+        [String.raw`\(\tilde{e}\)`]: "e\u0303"
+      };
+      return symbols[symbol] || symbol;
+    }
+
+    function drawLandscape() {
+      const surface = canvasContext(landscape);
+      if (!surface) return;
+      const { ctx, width, height } = surface;
+      const pad = { left: 47, right: 16, top: 16, bottom: 34 };
+      const plot = { x: pad.left, y: pad.top, width: width - pad.left - pad.right, height: height - pad.top - pad.bottom };
+      const bounds = { xMin: -3.4, xMax: 3.2, yMin: -2.35, yMax: 2.8 };
+      const map = point => [
+        plot.x + ((point[0] - bounds.xMin) / (bounds.xMax - bounds.xMin)) * plot.width,
+        plot.y + ((bounds.yMax - point[1]) / (bounds.yMax - bounds.yMin)) * plot.height
+      ];
+
+      // The loss surface is static, so cache it and redraw only the moving state traces each frame.
+      const cacheKey = `${landscape.width}x${landscape.height}`;
+      if (landscapeBackground && landscapeBackground.key === cacheKey) {
+        ctx.drawImage(landscapeBackground.canvas, 0, 0, width, height);
+      } else {
+      ctx.fillStyle = "#141b24";
+      ctx.fillRect(plot.x, plot.y, plot.width, plot.height);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(plot.x, plot.y, plot.width, plot.height);
+      ctx.clip();
+
+      const columns = Math.max(40, Math.floor(plot.width / 8));
+      const rows = Math.max(32, Math.floor(plot.height / 8));
+      const cellWidth = plot.width / columns;
+      const cellHeight = plot.height / rows;
+      const values = [];
+      let minimumLoss = Infinity;
+      let maximumLoss = -Infinity;
+      for (let row = 0; row <= rows; row += 1) {
+        values[row] = [];
+        for (let column = 0; column <= columns; column += 1) {
+          const point = [
+            bounds.xMin + (column / columns) * (bounds.xMax - bounds.xMin),
+            bounds.yMax - (row / rows) * (bounds.yMax - bounds.yMin)
+          ];
+          const value = loss(point);
+          values[row][column] = value;
+          minimumLoss = Math.min(minimumLoss, value);
+          maximumLoss = Math.max(maximumLoss, value);
+        }
+      }
+
+      for (let row = 0; row < rows; row += 1) {
+        for (let column = 0; column < columns; column += 1) {
+          const value = (values[row][column] + values[row][column + 1] +
+            values[row + 1][column] + values[row + 1][column + 1]) / 4;
+          const intensity = (value - minimumLoss) / (maximumLoss - minimumLoss);
+          const hue = 165 - 140 * intensity;
+          const lightness = 15 + 13 * intensity;
+          ctx.fillStyle = `hsl(${hue} 34% ${lightness}%)`;
+          ctx.fillRect(
+            plot.x + column * cellWidth,
+            plot.y + row * cellHeight,
+            cellWidth + 0.5,
+            cellHeight + 0.5
+          );
+        }
+      }
+
+      const contourCount = 12;
+      for (let contour = 1; contour <= contourCount; contour += 1) {
+        const level = minimumLoss + (contour / (contourCount + 1)) * (maximumLoss - minimumLoss);
+        ctx.beginPath();
+        for (let row = 0; row < rows; row += 1) {
+          for (let column = 0; column < columns; column += 1) {
+            const x0 = plot.x + column * cellWidth;
+            const x1 = x0 + cellWidth;
+            const y0 = plot.y + row * cellHeight;
+            const y1 = y0 + cellHeight;
+            const corners = [
+              { x: x0, y: y0, value: values[row][column] },
+              { x: x1, y: y0, value: values[row][column + 1] },
+              { x: x1, y: y1, value: values[row + 1][column + 1] },
+              { x: x0, y: y1, value: values[row + 1][column] }
+            ];
+            const crossings = [];
+            for (let edge = 0; edge < 4; edge += 1) {
+              const start = corners[edge];
+              const end = corners[(edge + 1) % 4];
+              if ((start.value < level) !== (end.value < level)) {
+                const fraction = (level - start.value) / (end.value - start.value);
+                crossings.push({
+                  x: start.x + fraction * (end.x - start.x),
+                  y: start.y + fraction * (end.y - start.y)
+                });
+              }
+            }
+            if (crossings.length >= 2) {
+              for (let index = 0; index + 1 < crossings.length; index += 2) {
+                ctx.moveTo(crossings[index].x, crossings[index].y);
+                ctx.lineTo(crossings[index + 1].x, crossings[index + 1].y);
+              }
+            }
+          }
+        }
+        const intensity = contour / contourCount;
+        ctx.strokeStyle = `hsl(${165 - 140 * intensity} 46% 67% / 48%)`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = "rgb(159 176 199 / 25%)";
+      ctx.fillStyle = "#8190a4";
+      ctx.lineWidth = 1;
+      ctx.font = "9px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (let tick = -3; tick <= 3; tick += 1) {
+        const [x] = map([tick, 0]);
+        ctx.beginPath();
+        ctx.moveTo(x, plot.y);
+        ctx.lineTo(x, plot.y + plot.height);
+        ctx.stroke();
+        ctx.fillText(String(tick), x, plot.y + plot.height + 8);
+      }
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let tick = -2; tick <= 2; tick += 1) {
+        const [, y] = map([0, tick]);
+        ctx.beginPath();
+        ctx.moveTo(plot.x, y);
+        ctx.lineTo(plot.x + plot.width, y);
+        ctx.stroke();
+        ctx.fillText(String(tick), plot.x - 8, y);
+      }
+      ctx.restore();
+
+      const xExtrema = axisExtrema(bounds.xMin - CENTER[0], bounds.xMax - CENTER[0]);
+      const yExtrema = axisExtrema(bounds.yMin - CENTER[1], bounds.yMax - CENTER[1]);
+      const peaks = [];
+      const valleys = [];
+      xExtrema.forEach(xExtremum => yExtrema.forEach(yExtremum => {
+        const point = [CENTER[0] + xExtremum.value, CENTER[1] + yExtremum.value];
+        if (xExtremum.curvature < 0 && yExtremum.curvature < 0) peaks.push(point);
+        if (xExtremum.curvature > 0 && yExtremum.curvature > 0) valleys.push(point);
+      }));
+      peaks.forEach(point => {
+        const [x, y] = map(point);
+        ctx.beginPath();
+        ctx.moveTo(x, y - 5);
+        ctx.lineTo(x + 5, y);
+        ctx.lineTo(x, y + 5);
+        ctx.lineTo(x - 5, y);
+        ctx.closePath();
+        ctx.fillStyle = PEAK_COLOR;
+        ctx.fill();
+      });
+      valleys.forEach(point => {
+        if (Math.hypot(point[0] - CENTER[0], point[1] - CENTER[1]) < 0.05) return;
+        const [x, y] = map(point);
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, 2 * Math.PI);
+        ctx.fillStyle = VALLEY_COLOR;
+        ctx.fill();
+      });
+
+      const target = map(CENTER);
+      ctx.beginPath();
+      ctx.arc(target[0], target[1], 4, 0, 2 * Math.PI);
+      ctx.fillStyle = VALLEY_COLOR;
+      ctx.fill();
+      ctx.strokeStyle = "rgb(131 217 155 / 38%)";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+        const canvas = document.createElement("canvas");
+        canvas.width = landscape.width;
+        canvas.height = landscape.height;
+        canvas.getContext("2d").drawImage(landscape, 0, 0);
+        landscapeBackground = { key: cacheKey, canvas };
+      }
+
+      const labels = EQUATIONS[state.equation].labels;
+      state.model.trails.forEach((trail, index) => {
+        if (trail.length > 1) {
+          ctx.beginPath();
+          trail.forEach((point, pointIndex) => {
+            const [x, y] = map(point);
+            if (pointIndex === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = COLORS[index];
+          ctx.lineWidth = 1.8;
+          ctx.globalAlpha = 0.58;
+          ctx.lineJoin = "round";
+          ctx.lineCap = "round";
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        const [x, y] = map(state.model.points[index]);
+        ctx.beginPath();
+        ctx.arc(x, y, 5.2, 0, 2 * Math.PI);
+        ctx.fillStyle = COLORS[index];
+        ctx.fill();
+        ctx.strokeStyle = "#111821";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = COLORS[index];
+        ctx.font = "10px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(canvasMathLabel(labels[index]), x + 8, y - 6);
+      });
+
+      ctx.fillStyle = "#8190a4";
+      ctx.font = "9px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("parameter 1", plot.x + plot.width / 2, height - 4);
+      ctx.save();
+      ctx.translate(12, plot.y + plot.height / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("parameter 2", 0, 0);
+      ctx.restore();
+    }
+
+    // --- Learning-rate window and corresponding averaging-kernel charts ---
+    function drawSchedule() {
+      const surface = canvasContext(scheduleChart);
+      if (!surface) return;
+      const { ctx, width, height } = surface;
+      const pad = { left: 38, right: 12, top: 12, bottom: 27 };
+      const plot = { x: pad.left, y: pad.top, width: width - pad.left - pad.right, height: height - pad.top - pad.bottom };
+      const x = step => plot.x + (step / HORIZON) * plot.width;
+      const y = value => plot.y + (1 - value) * plot.height;
+      const curves = [
+        { color: PHI_COLOR, valueAt: windowAt },
+        { color: HAT_PHI_COLOR, valueAt: step => 1 - windowAt(step) }
+      ];
+
+      ctx.font = "9px Inter, system-ui, sans-serif";
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgb(159 176 199 / 16%)";
+      ctx.fillStyle = "#8190a4";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let tick = 0; tick <= 2; tick += 1) {
+        const value = 1 - tick * 0.5;
+        const yPos = y(value);
+        ctx.beginPath();
+        ctx.moveTo(plot.x, yPos);
+        ctx.lineTo(plot.x + plot.width, yPos);
+        ctx.stroke();
+        ctx.fillText(value.toFixed(1), plot.x - 7, yPos);
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      [0, 125, 250, 375, 500].forEach(step => {
+        const xPos = x(step);
+        ctx.beginPath();
+        ctx.moveTo(xPos, plot.y);
+        ctx.lineTo(xPos, plot.y + plot.height);
+        ctx.stroke();
+        ctx.fillText(String(step), xPos, plot.y + plot.height + 7);
+      });
+
+      curves.forEach(({ color, valueAt }) => {
+        ctx.beginPath();
+        for (let step = 0; step <= HORIZON; step += 1) {
+          const xPos = x(step);
+          const yPos = y(valueAt(step));
+          if (step === 0) ctx.moveTo(xPos, yPos);
+          else ctx.lineTo(xPos, yPos);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+      });
+
+      const currentX = x(state.iteration);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(currentX, plot.y);
+      ctx.lineTo(currentX, plot.y + plot.height);
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = PHI_COLOR;
+      ctx.globalAlpha = 0.56;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      const currentPhi = windowAt(state.iteration);
+      [
+        { color: PHI_COLOR, value: currentPhi },
+        { color: HAT_PHI_COLOR, value: 1 - currentPhi }
+      ].forEach(({ color, value }) => {
+        ctx.beginPath();
+        ctx.arc(currentX, y(value), 4, 0, 2 * Math.PI);
+        ctx.fillStyle = color;
+        ctx.fill();
+      });
+
+      ctx.fillStyle = "#8190a4";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("iteration", plot.x + plot.width / 2, height - 3);
+    }
+
+    function drawKernel() {
+      const surface = canvasContext(kernelChart);
+      if (!surface) return;
+      const { ctx, width, height } = surface;
+      const pad = { left: 43, right: 9, top: 12, bottom: 28 };
+      const plot = { x: pad.left, y: pad.top, width: width - pad.left - pad.right, height: height - pad.top - pad.bottom };
+      const weights = [];
+      // Adjacent base-window differences are normalized weights; their cumulative tail recovers the window.
+      for (let index = 1; index <= HORIZON; index += 1) {
+        const previous = baseWindowAt((index - 1) / HORIZON);
+        const current = baseWindowAt(index / HORIZON);
+        weights.push(Math.max(0, previous - current));
+      }
+      const maxWeight = Math.max(...weights);
+      const x = index => plot.x + (index / HORIZON) * plot.width;
+      const y = weight => plot.y + (1 - weight / maxWeight) * plot.height;
+
+      ctx.font = "8px Inter, system-ui, sans-serif";
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgb(159 176 199 / 16%)";
+      ctx.fillStyle = "#8190a4";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      [1, 0.5, 0].forEach(fraction => {
+        const yPos = y(maxWeight * fraction);
+        ctx.beginPath();
+        ctx.moveTo(plot.x, yPos);
+        ctx.lineTo(plot.x + plot.width, yPos);
+        ctx.stroke();
+        ctx.fillText(fraction === 0 ? "0" : (maxWeight * fraction).toExponential(1), plot.x - 6, yPos);
+      });
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      [0, 125, 250, 375, 500].forEach(index => {
+        const xPos = x(index);
+        ctx.beginPath();
+        ctx.moveTo(xPos, plot.y);
+        ctx.lineTo(xPos, plot.y + plot.height);
+        ctx.stroke();
+        ctx.fillText(String(index), xPos, plot.y + plot.height + 5);
+      });
+
+      ctx.beginPath();
+      ctx.moveTo(x(0), plot.y + plot.height);
+      weights.forEach((weight, index) => ctx.lineTo(x(index + 1), y(weight)));
+      ctx.lineTo(x(HORIZON), plot.y + plot.height);
+      ctx.closePath();
+      ctx.save();
+      ctx.globalAlpha = 0.12;
+      ctx.fillStyle = KERNEL_COLOR;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.beginPath();
+      weights.forEach((weight, index) => {
+        const xPos = x(index + 1);
+        if (index === 0) ctx.moveTo(xPos, y(weight));
+        else ctx.lineTo(xPos, y(weight));
+      });
+      ctx.strokeStyle = KERNEL_COLOR;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      ctx.fillStyle = "#8190a4";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("kernel index k", plot.x + plot.width / 2, height - 3);
+      ctx.save();
+      ctx.translate(9, plot.y + plot.height / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("weight aₖ", 0, 0);
+      ctx.restore();
+    }
+
+    // --- Movement chart, legends, and equation readouts ---
+    function drawMovement() {
+      const surface = canvasContext(document.getElementById("movementChart"));
+      if (!surface) return;
+      const { ctx, width, height } = surface;
+      const pad = { left: 44, right: 12, top: 8, bottom: 23 };
+      const plot = { x: pad.left, y: pad.top, width: width - pad.left - pad.right, height: height - pad.top - pad.bottom };
+      const minExponent = -5;
+      const maxExponent = 1;
+      const y = magnitude => {
+        const exponent = Math.log10(Math.max(1e-5, Math.min(10, magnitude)));
+        return plot.y + ((maxExponent - exponent) / (maxExponent - minExponent)) * plot.height;
+      };
+
+      ctx.font = "8px Inter, system-ui, sans-serif";
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgb(159 176 199 / 16%)";
+      ctx.fillStyle = "#8190a4";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let exponent = maxExponent; exponent >= minExponent; exponent -= 1) {
+        const yPos = y(Math.pow(10, exponent));
+        ctx.beginPath();
+        ctx.moveTo(plot.x, yPos);
+        ctx.lineTo(plot.x + plot.width, yPos);
+        ctx.stroke();
+        ctx.fillText(exponent === 0 ? "1" : `1e${exponent}`, plot.x - 6, yPos);
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      [0, 125, 250, 375, 500].forEach(step => {
+        const xPos = plot.x + (step / HORIZON) * plot.width;
+        ctx.beginPath();
+        ctx.moveTo(xPos, plot.y);
+        ctx.lineTo(xPos, plot.y + plot.height);
+        ctx.stroke();
+        ctx.fillText(String(step), xPos, plot.y + plot.height + 5);
+      });
+
+      const magnitudes = state.model.trails.map((trail, index) => {
+        let latest = 0;
+        ctx.beginPath();
+        for (let step = 1; step < trail.length; step += 1) {
+          const previous = trail[step - 1];
+          const point = trail[step];
+          latest = Math.hypot(point[0] - previous[0], point[1] - previous[1]);
+          const xPos = plot.x + (step / HORIZON) * plot.width;
+          const yPos = y(latest);
+          if (step === 1) ctx.moveTo(xPos, yPos);
+          else ctx.lineTo(xPos, yPos);
+        }
+        ctx.strokeStyle = COLORS[index];
+        ctx.lineWidth = 1.8;
+        ctx.lineJoin = "round";
+        ctx.stroke();
+        return latest;
+      });
+      const format = value => value === 0 ? "0" : value < 0.001 ? value.toExponential(1) : value.toPrecision(3);
+      magnitudes.forEach((magnitude, index) => {
+        const value = document.getElementById(`movementValue${index}`);
+        if (value) value.textContent = format(magnitude);
+      });
+    }
+
+    function updateLegend() {
+      const legend = document.getElementById("iterateLegend");
+      clearMath(legend);
+      legend.replaceChildren();
+      EQUATIONS[state.equation].labels.forEach((name, index) => {
+        const item = document.createElement("span");
+        item.className = "legend-item";
+        const swatch = document.createElement("span");
+        swatch.className = "legend-swatch";
+        swatch.style.backgroundColor = COLORS[index];
+        const label = document.createElement("span");
+        label.innerHTML = name;
+        item.append(swatch, label);
+        legend.append(item);
+      });
+      [
+        { name: "Local peak", color: PEAK_COLOR, marker: "peak" },
+        { name: "Local valley", color: VALLEY_COLOR, marker: "valley" },
+        { name: "Fixed target w*", color: VALLEY_COLOR, marker: "target" }
+      ].forEach(({ name, color, marker }) => {
+        const item = document.createElement("span");
+        item.className = "legend-item";
+        const swatch = document.createElement("span");
+        swatch.className = `legend-swatch ${marker}`;
+        swatch.style.backgroundColor = color;
+        const label = document.createElement("span");
+        label.textContent = name;
+        item.append(swatch, label);
+        legend.append(item);
+      });
+      document.getElementById("landscapeMode").textContent =
+        `${EQUATIONS[state.equation].labels.length} ${EQUATIONS[state.equation].labels.length === 1 ? "state trace" : "state traces"}`;
+      typesetMath(legend);
+
+      const movementReadout = document.getElementById("movementReadout");
+      clearMath(movementReadout);
+      movementReadout.innerHTML = `Latest \\(\\lvert\\Delta\\mathrm{state}\\rvert\\) · ${EQUATIONS[state.equation].labels
+        .map((name, index) => `<span>${name}: <span id="movementValue${index}">0</span></span>`)
+        .join(" · ")}`;
+      typesetMath(movementReadout);
+    }
+
+    function updateEquationDetails() {
+      const equationNumbers = EQUATIONS[state.equation].equationNumbers;
+      const formulaElement = document.getElementById("formula");
+      clearMath(formulaElement);
+      formulaElement.innerHTML = EQUATIONS[state.equation].formula.map((formula, index) =>
+        `<div class="equation-row"><span class="math-line">\\(${formula}\\)</span><span class="equation-number">${equationNumbers ? `(${equationNumbers[index]})` : index === 0 ? `(${state.equation})` : ""}</span></div>`
+      ).join("");
+      const equationCaption = document.getElementById("equationCaption");
+      clearMath(equationCaption);
+      equationCaption.innerHTML = EQUATIONS[state.equation].caption;
+      typesetMath(formulaElement);
+      typesetMath(equationCaption);
+    }
+
+    function updateReadout() {
+      document.getElementById("iterationValue").textContent = `${state.iteration} / ${HORIZON}`;
+      const phi = windowAt(state.iteration);
+      document.getElementById("phiValue").textContent = `${phi.toFixed(3)} / ${(1 - phi).toFixed(3)}`;
+    }
+
+    // --- Shared redraw, deterministic reset, and animation lifecycle ---
+    function drawAll() {
+      drawLandscape();
+      drawKernel();
+      drawSchedule();
+      drawMovement();
+    }
+
+    function reset() {
+      pause();
+      state.iteration = 0;
+      // Reusing the seed makes a reset replay the same Gaussian noise sequence.
+      state.randomState = 0xC0FFEE;
+      state.model = createModel(state.equation);
+      updateLegend();
+      updateEquationDetails();
+      updateReadout();
+      drawAll();
+    }
+
+    function pause() {
+      state.playing = false;
+      state.lastFrame = 0;
+      state.accumulated = 0;
+      if (state.animationFrame) window.cancelAnimationFrame(state.animationFrame);
+      state.animationFrame = 0;
+      playButton.textContent = "▶ Play";
+      playButton.setAttribute("aria-label", "Play animation");
+    }
+
+    function animationFrame(timestamp) {
+      if (!state.playing) return;
+      if (!state.lastFrame) state.lastFrame = timestamp;
+      state.accumulated += (timestamp - state.lastFrame) * Number(document.getElementById("speedInput").value) / 1000;
+      state.lastFrame = timestamp;
+      while (state.accumulated >= 1 && state.iteration < HORIZON) {
+        advance();
+        state.accumulated -= 1;
+      }
+      if (state.iteration >= HORIZON) {
+        pause();
+        return;
+      }
+      state.animationFrame = window.requestAnimationFrame(animationFrame);
+    }
+
+    function play() {
+      if (state.iteration >= HORIZON) reset();
+      if (state.playing) {
+        pause();
+        return;
+      }
+      state.playing = true;
+      playButton.textContent = "Ⅱ Pause";
+      playButton.setAttribute("aria-label", "Pause animation");
+      state.animationFrame = window.requestAnimationFrame(animationFrame);
+    }
+
+    // --- Control event wiring and automatic startup ---
+    document.querySelectorAll("[data-equation]").forEach(button => {
+      button.addEventListener("click", () => {
+        state.equation = button.dataset.equation;
+        document.querySelectorAll("[data-equation]").forEach(tab =>
+          tab.setAttribute("aria-pressed", String(tab === button)));
+        updateProfileControls();
+        reset();
+      });
+    });
+
+    document.querySelectorAll("[data-algorithm]").forEach(button => {
+      button.addEventListener("click", () => {
+        state.algorithm = button.dataset.algorithm;
+        document.querySelectorAll("[data-algorithm]").forEach(card =>
+          card.setAttribute("aria-pressed", String(card === button)));
+        updateAlgorithmControls();
+        reset();
+      });
+    });
+
+    document.getElementById("mInput").addEventListener("input", event => {
+      state.m = Number(event.target.value);
+      updateProfileControls();
+      reset();
+    });
+    document.getElementById("epsilonInput").addEventListener("input", event => {
+      state.epsilon = Number(event.target.value);
+      updateProfileControls();
+      reset();
+    });
+    document.getElementById("rootInput").addEventListener("input", event => {
+      state.root = Number(event.target.value);
+      updateAlgorithmControls();
+      reset();
+    });
+    document.getElementById("lambdaInput").addEventListener("input", event => {
+      state.lambda = Number(event.target.value);
+      updateAlgorithmControls();
+      reset();
+    });
+
+    document.getElementById("muInput").addEventListener("input", event => {
+      state.mu = Number(event.target.value);
+      document.getElementById("muValue").textContent = state.mu.toFixed(2);
+      reset();
+    });
+    document.getElementById("noiseInput").addEventListener("input", event => {
+      state.noise = Number(event.target.value);
+      document.getElementById("noiseValue").textContent = state.noise.toFixed(2);
+      reset();
+    });
+
+    playButton.addEventListener("click", play);
+    document.getElementById("stopButton").addEventListener("click", pause);
+    document.getElementById("stepButton").addEventListener("click", () => {
+      pause();
+      advance();
+    });
+    document.getElementById("resetButton").addEventListener("click", reset);
+    document.getElementById("speedInput").addEventListener("input", event => {
+      document.getElementById("speedValue").textContent = `${event.target.value} steps/s`;
+    });
+    window.addEventListener("resize", drawAll);
+
+    state.model = createModel(state.equation);
+    updateProfileControls();
+    updateAlgorithmControls();
+    updateLegend();
+    updateEquationDetails();
+    updateReadout();
+    drawAll();
+    play();
+  </script>
+</body>
+</html>
