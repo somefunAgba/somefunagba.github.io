@@ -10,7 +10,8 @@
     - Source sections: styles, page structure, MathJax setup, simulation, canvas plots, and event wiring.
     - Schedule path: normalized time -> BVP profile -> selected base window. The kernel uses adjacent
       base-window differences, whose cumulative tail recovers the decay window; BVP settings alter timing.
-      Available schedules are Appendix Algorithms 2-4 plus the paper's Q-function window.
+      Available schedules are Appendix Algorithms 2-4, Table 1 kernel mappings,
+      and the paper's Q-function window.
     - Eqs. 119/120 show three states; Eq. 84 + 126 compares two. BVP controls apply only to Eq. 84 + 126.
     - CENTER is the fixed target w*; seeded Gaussian gradient noise provides the stochasticity. Coordinate-wise RMS normalization is optional.
     - Startup defaults to Eq. 84 + 126 and Algorithm 4 (L'=1). Reset reseeds noise; Stop pauses in place.
@@ -123,7 +124,7 @@
     .profile-control input:disabled { cursor: not-allowed; opacity: .45; }
     .profile-note { grid-column: 1 / -1; margin: -4px 0 0; color: var(--faint); font-size: 9px; line-height: 1.5; }
     .algorithm-heading { margin: 15px 0 8px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-    .algorithm-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .algorithm-options { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
     .algorithm-card { display: flex; min-height: 38px; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: #19212c; cursor: pointer; text-align: left; transition: border-color .16s ease, background .16s ease; }
     .algorithm-card[aria-pressed="true"] { border-color: rgb(84 214 193 / 64%); background: rgb(84 214 193 / 8%); }
     .algorithm-title { display: block; color: #e3ebf5; font-size: 10px; font-weight: 710; }
@@ -246,8 +247,8 @@
     </header>
 
     <section class="intro">
-      <h1>See the iterates move.</h1>
-      <p>Explore how the paper’s update rules shape trajectories on a two-parameter loss surface. Tune the boundary-value problem (BVP) profile with \(m\) and \(\varepsilon\), select a window (Algorithms 2–4 or Q-function), and animate the resulting parameter states.</p>
+      <h1>Shape the learning trajectory.</h1>
+      <p>Explore how the paper’s update rules shape trajectories on a two-parameter loss surface. Tune the boundary-value problem (BVP) profile with \(m\) and \(\varepsilon\), select a parameter-domain window (Algorithms 2–4, Table 1 schedules, or Q-function), and animate the resulting parameter states.</p>
     </section>
 
     <!-- Select the update rule and number of displayed states -->
@@ -278,7 +279,7 @@
     <section class="panel schedule-panel" aria-labelledby="scheduleTitle">
       <div class="section-heading schedule-heading">
         <div>
-          <h2 class="section-title" id="scheduleTitle">BVP profile &amp; window function</h2>
+          <h2 class="section-title" id="scheduleTitle">BVP profile &amp; window</h2>
           <p class="section-note">Set \(m\) and \(\varepsilon\) directly, then select a schedule.</p>
         </div>
       </div>
@@ -293,26 +294,38 @@
         </label>
         <p class="profile-note"><span id="profileName">4-point warmup-stable-decay</span> · \(m+\varepsilon&lt;1\).</p>
       </div>
-      <p class="algorithm-heading">Selected window</p>
-      <div class="algorithm-options" role="group" aria-label="Select window schedule">
+      <p class="algorithm-heading">Selected parameter-averaging window</p>
+      <div class="algorithm-options" role="group" aria-label="Select parameter-domain window schedule">
         <button class="algorithm-card" type="button" data-algorithm="2" aria-pressed="false">
-          <span class="algorithm-title">Algorithm 2</span>
-          <span class="algorithm-detail">Linear</span>
+          <span class="algorithm-title">Uniform</span>
+          <span class="algorithm-detail">Linear decay</span>
         </button>
         <button class="algorithm-card" type="button" data-algorithm="3" aria-pressed="false">
-          <span class="algorithm-title">Algorithm 3</span>
-          <span class="algorithm-detail">Raised cosine</span>
+          <span class="algorithm-title">1st-order discrete sine</span>
+          <span class="algorithm-detail">Cosine annealing</span>
         </button>
         <button class="algorithm-card" type="button" data-algorithm="4" aria-pressed="true">
-          <span class="algorithm-title">Algorithm 4</span>
-          <span class="algorithm-detail">Exponential · EMA</span>
+          <span class="algorithm-title">EMA</span>
+          <span class="algorithm-detail">Exponential decay</span>
         </button>
         <button class="algorithm-card" type="button" data-algorithm="5" aria-pressed="false">
           <span class="algorithm-title">Gaussian kernel</span>
           <span class="algorithm-detail">Q-function annealing</span>
         </button>
+        <button class="algorithm-card" type="button" data-algorithm="6" aria-pressed="false">
+          <span class="algorithm-title">2nd-order discrete sine</span>
+          <span class="algorithm-detail">Linearly-raised sine</span>
+        </button>
+        <button class="algorithm-card" type="button" data-algorithm="7" aria-pressed="false">
+          <span class="algorithm-title">1st-degree polynomial</span>
+          <span class="algorithm-detail">Parabolic</span>
+        </button>
+        <button class="algorithm-card" type="button" data-algorithm="8" aria-pressed="false">
+          <span class="algorithm-title">2nd-degree polynomial</span>
+          <span class="algorithm-detail">Cubic</span>
+        </button>
       </div>
-      <div class="algorithm-parameters" aria-label="Window function parameters">
+      <div class="algorithm-parameters" aria-label="Parameter-domain window parameters">
         <label class="parameter-control" id="rootControl" for="rootInput">
           <span><span>Root <span class="parameter-symbol">\(p\)</span></span><output id="rootValue" for="rootInput">1.00</output></span>
           <input id="rootInput" type="range" min="1" max="4" step="0.25" value="1">
@@ -322,14 +335,14 @@
           <input id="lambdaInput" type="range" min="1" max="10" step="0.25" value="1">
         </label>
       </div>
-      <div class="profile-formulas" aria-label="Selected profile and window formulas">
+      <div class="profile-formulas" aria-label="Selected profile and parameter-domain window formulas">
         <div>
           <span class="profile-formula-label">BVP profile · Algorithm 1</span>
           <span class="profile-formula">\(x(r;m,\varepsilon)=1-\min\left\{\frac{r}{m},\,1,\,\frac{1-r}{1-m-\varepsilon}\right\}\)</span>
           <small class="profile-formula-note">Omit \(r/m\) when \(m=0\).</small>
         </div>
         <div>
-          <span class="profile-formula-label">Window · <span id="windowAlgorithmName">Algorithm 2</span></span>
+          <span class="profile-formula-label">Parameter-domain window · <span id="windowAlgorithmName">Algorithm 2</span></span>
           <span class="profile-formula" id="windowFormula">\(\phi_2(x;p)=(1-x)^{1/p}\)</span>
         </div>
       </div>
@@ -363,7 +376,7 @@
             <div class="panel-heading">
               <div>
                 <h2 class="section-title" id="kernelChartTitle">Parameter Averaging Kernel</h2>
-                <p class="section-note" id="kernelName">Algorithm 2 · Linear</p>
+                <p class="section-note" id="kernelName">Uniform</p>
               </div>
             </div>
             <canvas id="kernelChart" aria-label="Normalized parameter-averaging kernel induced by the selected schedule"></canvas>
@@ -376,7 +389,7 @@
             <div class="panel-heading">
               <div>
                 <h2 class="section-title" id="scheduleChartTitle">Step-size schedule</h2>
-                <p class="section-note" id="scheduleName">Algorithm 2 · Linear</p>
+                <p class="section-note" id="scheduleName">Linear decay</p>
               </div>
             </div>
             <canvas id="scheduleChart" aria-label="Complementary step-size schedules phi and phi-hat over normalized training time"></canvas>
@@ -420,7 +433,7 @@
     </section>
 
     <footer class="footer">
-      <span>Profile: normalized BVP \((m,\varepsilon)\) · window: selected schedule.</span>
+      <span>Profile: normalized BVP \((m,\varepsilon)\) · parameter-domain window: selected schedule.</span>
       <span>Animation starts on load; Stop pauses at the current iterate.</span>
     </footer>
     <!-- Paper attribution -->
@@ -455,10 +468,22 @@
     const PHI_COLOR = chartColors.getPropertyValue("--phi-color").trim();
     const HAT_PHI_COLOR = chartColors.getPropertyValue("--hat-phi-color").trim();
     const ALGORITHMS = {
-      "2": "Linear",
-      "3": "Raised cosine",
-      "4": "Exponential · EMA",
-      "5": "Q-function annealing"
+      "2": "Uniform",
+      "3": "1st-order discrete sine",
+      "4": "EMA",
+      "5": "Gaussian",
+      "6": "2nd-order discrete sine",
+      "7": "1st-degree polynomial",
+      "8": "2nd-degree polynomial"
+    };
+    const SCHEDULE_NAMES = {
+      "2": "Linear decay",
+      "3": "Cosine annealing",
+      "4": "Exponential decay",
+      "5": "Q-function annealing",
+      "6": "Linearly-raised sine decay",
+      "7": "Parabolic decay",
+      "8": "Cubic decay"
     };
     const EQUATIONS = {
       "84": {
@@ -567,7 +592,31 @@
       if (state.algorithm === "3") return Math.pow(Math.cos(Math.PI * x / 2), 2 / state.root);
       if (state.algorithm === "5") {
         const argument = Q_WINDOW_SCALE * (2 * Math.max(0, Math.min(1, x)) - 1);
-        return 0.5 * (1 - errorFunction(argument) / Q_WINDOW_NORMALIZER);
+        const qValue = 0.5 * (1 - errorFunction(argument) / Q_WINDOW_NORMALIZER);
+        return Math.pow(Math.max(0, qValue), 1 / state.root);
+      }
+      if (state.algorithm === "6") {
+        const xClamped = Math.max(0, Math.min(1, x));
+        const t = xClamped * HORIZON;
+        const tail = 1 - xClamped +
+          Math.sin(2 * Math.PI * t / HORIZON) /
+          (2 * HORIZON * Math.sin(Math.PI / HORIZON));
+        return Math.pow(Math.max(0, Math.min(1, tail)), 1 / state.root);
+      }
+      if (state.algorithm === "7") {
+        const xClamped = Math.max(0, Math.min(1, x));
+        const t = xClamped * HORIZON;
+        const tail = 1 - t * (t + 1) /
+          (HORIZON * (HORIZON + 1));
+        return Math.pow(Math.max(0, tail), 1 / state.root);
+      }
+      if (state.algorithm === "8") {
+        const xClamped = Math.max(0, Math.min(1, x));
+        const t = xClamped * HORIZON;
+        const tail = (1 - t / HORIZON) *
+          (1 - t / (HORIZON + 1)) *
+          (1 + 2 * t / (HORIZON + 2));
+        return Math.pow(Math.max(0, tail), 1 / state.root);
       }
       const numerator = Math.exp(state.lambda) - Math.exp(state.lambda * x);
       return Math.pow(Math.max(0, numerator / (Math.exp(state.lambda) - 1)), 1 / state.root);
@@ -627,19 +676,19 @@
     function updateAlgorithmControls() {
       document.getElementById("rootValue").textContent = state.root.toFixed(2);
       document.getElementById("lambdaValue").textContent = state.lambda.toFixed(2);
-      document.getElementById("rootControl").hidden = state.algorithm === "5";
+      document.getElementById("rootControl").hidden = false;
       document.getElementById("lambdaControl").hidden = state.algorithm !== "4";
-      document.getElementById("scheduleName").textContent = ALGORITHMS[state.algorithm];
-      const algorithmLabel = state.algorithm === "5"
-        ? ALGORITHMS[state.algorithm]
-        : `Algorithm ${state.algorithm} · ${ALGORITHMS[state.algorithm]}`;
-      document.getElementById("kernelName").textContent = `Corresponding to ${algorithmLabel}`;
+      document.getElementById("scheduleName").textContent = SCHEDULE_NAMES[state.algorithm];
+      document.getElementById("kernelName").textContent = ALGORITHMS[state.algorithm];
       document.getElementById("windowAlgorithmName").textContent = ALGORITHMS[state.algorithm];
       const formulas = {
         "2": String.raw`\phi_2(x;p)=(1-x)^{1/p}`,
         "3": String.raw`\phi_3(x;p)=\cos^{2/p}\left(\frac{\pi x}{2}\right)`,
         "4": String.raw`\phi_4(x;p,L')=\left(\frac{e^{L'}-e^{xL'}}{e^{L'}-1}\right)^{1/p}`,
-        "5": String.raw`\phi_Q(x)=\frac12\left[1-\frac{\operatorname{erf}\left(\frac{\sqrt{\pi}}{2}(2x-1)\right)}{\operatorname{erf}\left(\frac{\sqrt{\pi}}{2}\right)}\right]`
+        "5": String.raw`\phi_Q(x;p)=\left[\frac12\left(1-\frac{\operatorname{erf}\left(\frac{\sqrt{\pi}}{2}(2x-1)\right)}{\operatorname{erf}\left(\frac{\sqrt{\pi}}{2}\right)}\right)\right]^{1/p}`,
+        "6": String.raw`\phi_6(x;p)=\left[1-x+\frac{\sin(2\pi x)}{2T\sin(\pi/T)}\right]^{1/p}`,
+        "7": String.raw`\phi_7(x;p)=\left[1-\frac{x(xT+1)}{T+1}\right]^{1/p}`,
+        "8": String.raw`\phi_8(x;p)=\left[\left(1-x\right)\left(1-\frac{xT}{T+1}\right)\left(1+\frac{2xT}{T+2}\right)\right]^{1/p}`
       };
       const windowFormula = document.getElementById("windowFormula");
       clearMath(windowFormula);
