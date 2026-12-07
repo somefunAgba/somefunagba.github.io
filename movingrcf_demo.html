@@ -427,7 +427,7 @@
         <label class="speed-control" for="speedInput">Speed <input id="speedInput" type="range" min="1" max="120" value="60"><span id="speedValue">60 steps/s</span></label>
       </div>
       <div class="readout" aria-live="polite">
-        <span>Iteration <strong id="iterationValue">0 / 500</strong></span>
+        <span>Iteration <strong id="iterationValue">0 / 1000</strong></span>
         <span>\(\phi/\hat{\phi}\) <strong class="eta" id="phiValue">1.000 / 0.000</strong></span>
       </div>
     </section>
@@ -455,7 +455,7 @@
     "use strict";
 
     // --- Constants and update-rule definitions ---
-    const HORIZON = 500;
+    const HORIZON = 1000;
     const RMS_EPSILON = 1e-6;
     const INITIAL = [-2.7, 2.15];
     const CENTER = [1.05, -0.78];
@@ -1132,7 +1132,7 @@
 
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      [0, 125, 250, 375, 500].forEach(step => {
+      [0, 250, 500, 750, 1000].forEach(step => {
         const xPos = x(step);
         ctx.beginPath();
         ctx.moveTo(xPos, plot.y);
@@ -1217,7 +1217,7 @@
 
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      [0, 125, 250, 375, 500].forEach(index => {
+      [0, 250, 500, 750, 1000].forEach(index => {
         const xPos = x(index);
         ctx.beginPath();
         ctx.moveTo(xPos, plot.y);
@@ -1290,7 +1290,7 @@
 
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      [0, 125, 250, 375, 500].forEach(step => {
+      [0, 250, 500, 750, 1000].forEach(step => {
         const xPos = plot.x + (step / HORIZON) * plot.width;
         ctx.beginPath();
         ctx.moveTo(xPos, plot.y);
