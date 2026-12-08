@@ -12,7 +12,8 @@
       base-window differences, whose cumulative tail recovers the decay window; BVP settings alter timing.
       Available schedules are Appendix Algorithms 2-4, Table 1 kernel mappings,
       and the paper's Q-function window.
-    - Eqs. 119/120 show three states; Eq. 84 + 126 compares two. BVP controls apply only to Eq. 84 + 126.
+    - Eqs. 119/120 show three states; Eq. 84 + 126 compares two. Growing averaging includes the Eq. 119
+      and direct iterate averaging forms. BVP controls apply only to Eq. 84 + 126; growing averaging supports Uniform, EMA, and 1st-degree polynomial.
     - CENTER is the fixed target w*; seeded Gaussian gradient noise provides the stochasticity. Coordinate-wise RMS normalization is optional.
     - Startup defaults to Eq. 84 + 126 and Algorithm 4 (L'=1). Reset reseeds noise; Stop pauses in place.
     - MathJax is loaded from jsDelivr; a visible equation-panel message reports load or typesetting errors.
@@ -97,7 +98,7 @@
     .section-heading { align-items: flex-start; margin-bottom: 13px; }
     .section-title { margin: 0; font-size: 12px; font-weight: 730; letter-spacing: .01em; }
     .section-note { margin: 4px 0 0; color: var(--muted); font-size: 10px; line-height: 1.45; }
-    .equation-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .equation-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
     .equation-tab, .algorithm-card, .transport button {
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -127,6 +128,8 @@
     .algorithm-options { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
     .algorithm-card { display: flex; min-height: 38px; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: #19212c; cursor: pointer; text-align: left; transition: border-color .16s ease, background .16s ease; }
     .algorithm-card[aria-pressed="true"] { border-color: rgb(84 214 193 / 64%); background: rgb(84 214 193 / 8%); }
+    .algorithm-card:disabled { cursor: not-allowed; opacity: .42; }
+    .algorithm-card:disabled:hover { border-color: var(--line); background: #19212c; }
     .algorithm-title { display: block; color: #e3ebf5; font-size: 10px; font-weight: 710; }
     .algorithm-detail { color: var(--muted); font-size: 9px; }
     .algorithm-parameters { display: flex; gap: 18px; margin-top: 11px; }
@@ -157,6 +160,7 @@
     .kernel-note-timing { white-space: nowrap; }
     .schedule-legend { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; color: var(--muted); }
     .schedule-legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: 9px; }
+    .schedule-legend-item[hidden] { display: none; }
     .schedule-legend-line { width: 14px; height: 2px; border-radius: 2px; }
     .schedule-legend-line.phi { background: var(--phi-color); }
     .schedule-legend-line.hat-phi { background: var(--hat-phi-color); }
@@ -175,15 +179,16 @@
       min-height: 72px;
       margin-top: 15px;
       padding: 13px 12px 11px;
-      border: 1px solid var(--line);
+      border: 1px solid #cfd6e0;
       border-radius: 10px;
-      background: rgb(13 18 25 / 40%);
+      color: #111;
+      background: #fff;
     }
-    .equation-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid rgb(42 53 68 / 68%); }
+    .equation-row { display: grid; grid-template-columns: minmax(0, 1fr) 34px; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid #d5dbe3; }
     .equation-row:last-child { border-bottom: 0; }
-    .math-line { display: block; max-width: 100%; overflow-x: auto; color: #e8eff9; font-size: clamp(12px, 1.05vw, 15px); line-height: 1.8; text-align: center; white-space: nowrap; }
-    .equation-number { color: var(--faint); font-family: "Cambria Math", "Times New Roman", serif; font-size: 10px; text-align: right; }
-    .equation-caption { margin: 6px 0 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .math-line { display: block; max-width: 100%; overflow-x: auto; color: #111; font-size: clamp(12px, 1.05vw, 15px); line-height: 1.8; text-align: center; white-space: nowrap; }
+    .equation-number { color: #111; font-family: "Cambria Math", "Times New Roman", serif; font-size: 10px; text-align: right; }
+    .equation-caption { margin: 6px 0 0; color: #111; font-size: 9px; line-height: 1.5; }
     .math-renderer-error { margin: 6px 0 0; color: #ff9c9c; font-size: 9px; line-height: 1.5; }
     .toy-note { margin: 10px 0 0; color: var(--faint); font-size: 9px; line-height: 1.5; }
 
@@ -256,7 +261,7 @@
       <div class="section-heading">
         <div>
           <h2 class="section-title" id="equationTitle">Update rule</h2>
-          <p class="section-note">Equations 119 and 120 expose three states; compare 84 and 126 together as two iterates.</p>
+          <p class="section-note">Equations 119 and 120 expose three states; compare 84 and 126 together as two iterates. Growing averaging extends Eq. 119.</p>
         </div>
       </div>
       <div class="equation-tabs" role="group" aria-label="Select update equation">
@@ -272,6 +277,14 @@
           <span class="tab-topline"><span class="tab-eq">Eq. 84 + 126</span><span class="tab-count">2 iterates</span></span>
           <span class="tab-name">Corrected average vs corrected residual-recentered update</span>
         </button>
+        <button class="equation-tab" type="button" data-equation="119-growing" aria-pressed="false">
+          <span class="tab-topline"><span class="tab-eq">Eq. 119 variant</span><span class="tab-count">3 iterates</span></span>
+          <span class="tab-name">Growing window (residual form)</span>
+        </button>
+        <button class="equation-tab" type="button" data-equation="direct-averaging" aria-pressed="false">
+          <span class="tab-topline"><span class="tab-eq">Polyak–Ruppert</span><span class="tab-count">2 iterates</span></span>
+          <span class="tab-name">Growing window (direct form)</span>
+        </button>
       </div>
     </section>
 
@@ -280,7 +293,7 @@
       <div class="section-heading schedule-heading">
         <div>
           <h2 class="section-title" id="scheduleTitle">BVP profile &amp; window</h2>
-          <p class="section-note">Set \(m\) and \(\varepsilon\) directly, then select a schedule.</p>
+          <p class="section-note" id="profileControlNote">Set \(m\) and \(\varepsilon\) directly, then select a schedule.</p>
         </div>
       </div>
       <div class="profile-controls" aria-label="BVP profile parameters">
@@ -342,7 +355,7 @@
           <small class="profile-formula-note">Omit \(r/m\) when \(m=0\).</small>
         </div>
         <div>
-          <span class="profile-formula-label">Parameter-domain window · <span id="windowAlgorithmName">Algorithm 2</span></span>
+          <span class="profile-formula-label"><span id="windowFormulaLabel">Parameter-domain window</span> · <span id="windowAlgorithmName">Algorithm 2</span></span>
           <span class="profile-formula" id="windowFormula">\(\phi_2(x;p)=(1-x)^{1/p}\)</span>
         </div>
       </div>
@@ -381,8 +394,8 @@
             </div>
             <canvas id="kernelChart" aria-label="Normalized parameter-averaging kernel induced by the selected schedule"></canvas>
             <p class="kernel-note">
-              <span class="kernel-note-formula">Base-window weights: \(a_k=\phi_{\mathrm{base}}((k-1)/\tau)-\phi_{\mathrm{base}}(k/\tau)\).</span>
-              <span class="kernel-note-timing">The BVP profile sets their timing.</span>
+              <span class="kernel-note-formula" id="kernelFormulaNote">Base-window weights: \(a_k=\phi_{\mathrm{base}}((k-1)/\tau)-\phi_{\mathrm{base}}(k/\tau)\).</span>
+              <span class="kernel-note-timing" id="kernelTimingNote">The BVP profile sets their timing.</span>
             </p>
           </section>
           <section aria-labelledby="scheduleChartTitle">
@@ -393,9 +406,10 @@
               </div>
             </div>
             <canvas id="scheduleChart" aria-label="Complementary step-size schedules phi and phi-hat over normalized training time"></canvas>
-            <div class="schedule-legend" aria-label="Step-size schedule curves">
-              <span class="schedule-legend-item"><span class="schedule-legend-line phi"></span>\(\phi\)</span>
-              <span class="schedule-legend-item"><span class="schedule-legend-line hat-phi"></span>\(\hat{\phi}\)</span>
+            <div class="schedule-legend" id="scheduleLegend" aria-label="Step-size schedule curves">
+              <span class="schedule-legend-item" id="phiLegendItem"><span class="schedule-legend-line phi"></span>\(\phi\)</span>
+              <span class="schedule-legend-item" id="hatPhiLegendItem"><span class="schedule-legend-line hat-phi"></span>\(\hat{\phi}\)</span>
+              <span class="schedule-legend-item" id="etaLegendItem" hidden><span class="schedule-legend-line hat-phi"></span>\(\eta_{t+1}\)</span>
             </div>
           </section>
         </div>
@@ -428,7 +442,7 @@
       </div>
       <div class="readout" aria-live="polite">
         <span>Iteration <strong id="iterationValue">0 / 1000</strong></span>
-        <span>\(\phi/\hat{\phi}\) <strong class="eta" id="phiValue">1.000 / 0.000</strong></span>
+        <span><span id="scheduleReadoutLabel">\(\phi/\hat{\phi}\)</span> <strong class="eta" id="phiValue">1.000 / 0.000</strong></span>
       </div>
     </section>
 
@@ -515,6 +529,33 @@
         ],
         caption: String.raw`Three displayed states: the base iterate \(w\), weighted average \(\tilde{w}\), and residual state \(\tilde{e}\).`
       },
+      "119-growing": {
+        labels: [
+          String.raw`\(w\) · base iterate`,
+          String.raw`\(\tilde{w}\) · growing average`,
+          String.raw`\(\tilde{e}\) · residual state`
+        ],
+        formula: [
+          String.raw`w_{t+1}=w_t+d(w_t)`,
+          String.raw`\hat{e}_t = \eta_t \hat{e}_{t-1} + d(w_t)`,
+          String.raw`\tilde{e}_{t+1} = \eta_{t+1} \hat{e}_t`,
+          String.raw`\tilde{w}_{t+1}=w_{t+1}-\tilde{e}_{t+1}`
+        ],
+        equationNumbers: ["119", "", "", ""],
+        caption: String.raw`Growing averaging-window form of Eq. 119. Select Uniform, 1st-degree polynomial, or EMA; the BVP profile is not applied.`
+      },
+      "direct-averaging": {
+        labels: [
+          String.raw`\(w\) · base iterate`,
+          String.raw`\(\tilde{w}\) · iterate average`
+        ],
+        formula: [
+          String.raw`w_{t+1}=w_t+d(w_t)`,
+          String.raw`\tilde{w}_{t+1}=\eta_{t+1}\tilde{w}_{t}+(1-\eta_{t+1})w_{t+1}`
+        ],
+        equationNumbers: ["", ""],
+        caption: String.raw`Polyak–Ruppert direct iterate averaging form using the selected growing-window coefficient.`
+      },
       "120": {
         labels: [
           String.raw`\(w\) · composed iterate`,
@@ -587,6 +628,37 @@
     const Q_WINDOW_SCALE = Math.sqrt(Math.PI) / 2;
     const Q_WINDOW_NORMALIZER = errorFunction(Q_WINDOW_SCALE);
 
+    function isGrowingAveraging() {
+      return state.equation === "119-growing" || state.equation === "direct-averaging";
+    }
+
+    function growingGamma(step) {
+      return Math.exp(-state.lambda / (step + 1));
+    }
+
+    function growingEtaAt(step) {
+      if (step <= 0) return 0;
+      if (state.algorithm === "2") return 1 - 1 / step;
+      if (state.algorithm === "7") return (step - 1) / (step + 1);
+      const gamma = growingGamma(step);
+      const gammaPower = Math.pow(gamma, step);
+      return 1 - (1 - gamma) / (1 - gammaPower);
+    }
+
+    function growingKernelWeights(windowLength) {
+      const etaValues = Array.from(
+        { length: windowLength + 1 },
+        (_, step) => growingEtaAt(step)
+      );
+      const weights = new Array(windowLength);
+      let suffixProduct = 1;
+      for (let index = windowLength; index >= 1; index -= 1) {
+        weights[index - 1] = (1 - etaValues[index]) * suffixProduct;
+        suffixProduct *= etaValues[index];
+      }
+      return weights;
+    }
+
     function baseWindowAt(x) {
       if (state.algorithm === "2") return Math.pow(1 - x, 1 / state.root);
       if (state.algorithm === "3") return Math.pow(Math.cos(Math.PI * x / 2), 2 / state.root);
@@ -624,6 +696,7 @@
 
     function windowAt(step) {
       const r = Math.max(0, Math.min(1, step / HORIZON));
+      if (isGrowingAveraging()) return 1 - growingEtaAt(step + 1);
       return baseWindowAt(profileAt(r));
     }
 
@@ -647,14 +720,19 @@
       epsilonInput.value = state.epsilon.toFixed(2);
       document.getElementById("mValue").textContent = state.m.toFixed(2);
       document.getElementById("epsilonValue").textContent = state.epsilon.toFixed(2);
-      const profileName = state.m === 0 && state.epsilon === 0
-        ? "2-point decay"
-        : state.m > 0 && state.epsilon > 0
-          ? "4-point warmup-stable-decay"
-          : state.m > 0
-            ? "3-point warmup-decay"
-            : "3-point stable-decay";
+      const profileName = isGrowingAveraging()
+        ? "Not applied"
+        : state.m === 0 && state.epsilon === 0
+          ? "2-point decay"
+          : state.m > 0 && state.epsilon > 0
+            ? "4-point warmup-stable-decay"
+            : state.m > 0
+              ? "3-point warmup-decay"
+              : "3-point stable-decay";
       document.getElementById("profileName").textContent = profileName;
+      document.getElementById("profileControlNote").textContent = isGrowingAveraging()
+        ? "BVP profile controls are disabled for the growing averaging form."
+        : "Set warmup and plateau values directly, then select a schedule.";
     }
 
     function clearMath(element) {
@@ -674,13 +752,59 @@
     }
 
     function updateAlgorithmControls() {
+      const growing = isGrowingAveraging();
+      if (growing && !["2", "4", "7"].includes(state.algorithm)) {
+        state.algorithm = "2";
+      }
       document.getElementById("rootValue").textContent = state.root.toFixed(2);
       document.getElementById("lambdaValue").textContent = state.lambda.toFixed(2);
-      document.getElementById("rootControl").hidden = false;
+      document.getElementById("rootControl").hidden = growing;
       document.getElementById("lambdaControl").hidden = state.algorithm !== "4";
-      document.getElementById("scheduleName").textContent = SCHEDULE_NAMES[state.algorithm];
-      document.getElementById("kernelName").textContent = ALGORITHMS[state.algorithm];
-      document.getElementById("windowAlgorithmName").textContent = ALGORITHMS[state.algorithm];
+      document.querySelectorAll("[data-algorithm]").forEach(card => {
+        const supported = !growing || ["2", "4", "7"].includes(card.dataset.algorithm);
+        card.disabled = !supported;
+        card.setAttribute("aria-disabled", String(!supported));
+        card.setAttribute("aria-pressed", String(card.dataset.algorithm === state.algorithm));
+      });
+      document.getElementById("scheduleName").textContent = growing
+        ? `${ALGORITHMS[state.algorithm]} growing window`
+        : SCHEDULE_NAMES[state.algorithm];
+      document.getElementById("scheduleChart").setAttribute(
+        "aria-label",
+        growing
+          ? "Growing-window step-size coefficient eta at t plus 1 over iteration"
+          : "Complementary step-size schedules phi and phi-hat over normalized training time"
+      );
+      document.getElementById("scheduleLegend").setAttribute(
+        "aria-label",
+        growing ? "Step-size schedule eta at t plus 1" : "Step-size schedule curves"
+      );
+      document.getElementById("phiLegendItem").hidden = growing;
+      document.getElementById("hatPhiLegendItem").hidden = growing;
+      document.getElementById("etaLegendItem").hidden = !growing;
+      document.getElementById("kernelName").textContent = growing
+        ? `${ALGORITHMS[state.algorithm]} growing window`
+        : ALGORITHMS[state.algorithm];
+      document.getElementById("windowAlgorithmName").textContent = growing
+        ? `${ALGORITHMS[state.algorithm]} growing window`
+        : ALGORITHMS[state.algorithm];
+      document.getElementById("kernelTimingNote").textContent = growing
+        ? "The BVP profile is disabled for this growing window."
+        : "The BVP profile sets their timing.";
+      const kernelFormula = document.getElementById("kernelFormulaNote");
+      clearMath(kernelFormula);
+      if (growing) {
+        if (state.algorithm === "2") {
+          kernelFormula.innerHTML = String.raw`Growing uniform iterate weights: \(a_{k\mid t+1}=\frac{1}{t+1},\ 1\le k\le t+1\).`;
+        } else if (state.algorithm === "7") {
+          kernelFormula.innerHTML = String.raw`Growing first-degree polynomial iterate weights: \(a_{k\mid t+1}=\frac{2k}{(t+1)(t+2)},\ 1\le k\le t+1\).`;
+        } else {
+          kernelFormula.innerHTML = String.raw`Growing EMA iterate weights: \(a_{k\mid t+1}=(1-\eta_k)\prod_{j=k+1}^{t+1}\eta_j,\ \eta_j=1-\frac{1-\gamma_j}{1-\gamma_j^j},\ \gamma_j=e^{-L'/(j+1)}\).`;
+        }
+      } else {
+        kernelFormula.innerHTML = String.raw`Base-window weights: \(a_k=\phi_{\mathrm{base}}((k-1)/\tau)-\phi_{\mathrm{base}}(k/\tau)\).`;
+      }
+      typesetMath(kernelFormula);
       const formulas = {
         "2": String.raw`\phi_2(x;p)=(1-x)^{1/p}`,
         "3": String.raw`\phi_3(x;p)=\cos^{2/p}\left(\frac{\pi x}{2}\right)`,
@@ -690,6 +814,13 @@
         "7": String.raw`\phi_7(x;p)=\left[1-\frac{x(xT+1)}{T+1}\right]^{1/p}`,
         "8": String.raw`\phi_8(x;p)=\left[\left(1-x\right)\left(1-\frac{xT}{T+1}\right)\left(1+\frac{2xT}{T+2}\right)\right]^{1/p}`
       };
+      if (growing) {
+        formulas["2"] = String.raw`\eta_t = 1 - (1/t)`;
+        formulas["4"] = String.raw`\eta_t = 1 - \frac{1-\gamma_t}{1-\gamma_t^t},\quad\gamma_t=e^{-L'/(t+1)}`;
+        formulas["7"] = String.raw`\eta_t = 1 - \frac{2}{t+1} = \frac{t-1}{t+1}`;
+      }
+      const formulaLabel = document.getElementById("windowFormulaLabel");
+      formulaLabel.textContent = growing ? "Growing averaging window" : "Parameter-domain window";
       const windowFormula = document.getElementById("windowFormula");
       clearMath(windowFormula);
       windowFormula.innerHTML = `\\(${formulas[state.algorithm]}\\)`;
@@ -780,6 +911,28 @@
       if (equation === "84" || equation === "126") {
         return { points: [clone(INITIAL)], trails: [[clone(INITIAL)]] };
       }
+      if (equation === "119-growing") {
+        const raw = clone(INITIAL);
+        const points = [clone(raw), clone(raw), [0, 0]];
+        return {
+          raw,
+          estimatedResidual: [0, 0],
+          residual: [0, 0],
+          points,
+          trails: points.map(point => [clone(point)])
+        };
+      }
+      if (equation === "direct-averaging") {
+        const raw = clone(INITIAL);
+        const weighted = clone(raw);
+        const points = [clone(raw), clone(weighted)];
+        return {
+          raw,
+          weighted,
+          points,
+          trails: points.map(point => [clone(point)])
+        };
+      }
       const raw = clone(INITIAL);
       const residual = [0, 0];
       const weighted = clone(INITIAL);
@@ -816,6 +969,30 @@
         const point = model.points[0];
         const coefficient = equation === "84" ? phi : hatPhi;
         model.points[0] = add(point, scale(difference(point), coefficient));
+      } else if (equation === "119-growing") {
+        const etaT = growingEtaAt(state.iteration);
+        const etaNext = growingEtaAt(state.iteration + 1);
+        const delta = difference(model.raw);
+        model.raw = add(model.raw, delta);
+        model.estimatedResidual = add(
+          scale(model.estimatedResidual, etaT),
+          delta
+        );
+        model.residual = scale(model.estimatedResidual, etaNext);
+        model.points = [
+          clone(model.raw),
+          subtract(model.raw, model.residual),
+          clone(model.residual)
+        ];
+      } else if (equation === "direct-averaging") {
+        const etaNext = growingEtaAt(state.iteration + 1);
+        const delta = difference(model.raw);
+        model.raw = add(model.raw, delta);
+        model.weighted = add(
+          scale(model.weighted, etaNext),
+          scale(model.raw, 1 - etaNext)
+        );
+        model.points = [clone(model.raw), clone(model.weighted)];
       } else if (equation === "119") {
         const delta = difference(model.raw);
         model.raw = add(model.raw, delta);
@@ -1109,10 +1286,12 @@
       const plot = { x: pad.left, y: pad.top, width: width - pad.left - pad.right, height: height - pad.top - pad.bottom };
       const x = step => plot.x + (step / HORIZON) * plot.width;
       const y = value => plot.y + (1 - value) * plot.height;
-      const curves = [
-        { color: PHI_COLOR, valueAt: windowAt },
-        { color: HAT_PHI_COLOR, valueAt: step => 1 - windowAt(step) }
-      ];
+      const curves = isGrowingAveraging()
+        ? [{ color: HAT_PHI_COLOR, valueAt: step => growingEtaAt(step + 1) }]
+        : [
+          { color: PHI_COLOR, valueAt: windowAt },
+          { color: HAT_PHI_COLOR, valueAt: step => 1 - windowAt(step) }
+        ];
 
       ctx.font = "9px Inter, system-ui, sans-serif";
       ctx.lineWidth = 1;
@@ -1161,16 +1340,18 @@
       ctx.moveTo(currentX, plot.y);
       ctx.lineTo(currentX, plot.y + plot.height);
       ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = PHI_COLOR;
+      ctx.strokeStyle = isGrowingAveraging() ? HAT_PHI_COLOR : PHI_COLOR;
       ctx.globalAlpha = 0.56;
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
-      const currentPhi = windowAt(state.iteration);
-      [
-        { color: PHI_COLOR, value: currentPhi },
-        { color: HAT_PHI_COLOR, value: 1 - currentPhi }
-      ].forEach(({ color, value }) => {
+      const currentValues = isGrowingAveraging()
+        ? [{ color: HAT_PHI_COLOR, value: growingEtaAt(state.iteration + 1) }]
+        : [
+          { color: PHI_COLOR, value: windowAt(state.iteration) },
+          { color: HAT_PHI_COLOR, value: 1 - windowAt(state.iteration) }
+        ];
+      currentValues.forEach(({ color, value }) => {
         ctx.beginPath();
         ctx.arc(currentX, y(value), 4, 0, 2 * Math.PI);
         ctx.fillStyle = color;
@@ -1189,15 +1370,22 @@
       const { ctx, width, height } = surface;
       const pad = { left: 43, right: 9, top: 12, bottom: 28 };
       const plot = { x: pad.left, y: pad.top, width: width - pad.left - pad.right, height: height - pad.top - pad.bottom };
-      const weights = [];
-      // Adjacent base-window differences are normalized weights; their cumulative tail recovers the window.
-      for (let index = 1; index <= HORIZON; index += 1) {
-        const previous = baseWindowAt((index - 1) / HORIZON);
-        const current = baseWindowAt(index / HORIZON);
-        weights.push(Math.max(0, previous - current));
+      const growing = isGrowingAveraging();
+      document.getElementById("kernelTimingNote").textContent = growing
+        ? `Weights shown at iteration t = ${state.iteration}; BVP profile disabled.`
+        : "The BVP profile sets their timing.";
+      const kernelLength = growing ? Math.max(1, state.iteration + 1) : HORIZON;
+      const weights = growing ? growingKernelWeights(kernelLength) : [];
+      // Growing windows use explicit iterate weights; other schedules use adjacent base-window differences.
+      if (!growing) {
+        for (let index = 1; index <= kernelLength; index += 1) {
+          const previous = baseWindowAt((index - 1) / kernelLength);
+          const current = baseWindowAt(index / kernelLength);
+          weights.push(Math.max(0, previous - current));
+        }
       }
       const maxWeight = Math.max(...weights);
-      const x = index => plot.x + (index / HORIZON) * plot.width;
+      const x = index => plot.x + (index / kernelLength) * plot.width;
       const y = weight => plot.y + (1 - weight / maxWeight) * plot.height;
 
       ctx.font = "8px Inter, system-ui, sans-serif";
@@ -1217,19 +1405,20 @@
 
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
-      [0, 250, 500, 750, 1000].forEach(index => {
-        const xPos = x(index);
-        ctx.beginPath();
-        ctx.moveTo(xPos, plot.y);
-        ctx.lineTo(xPos, plot.y + plot.height);
-        ctx.stroke();
-        ctx.fillText(String(index), xPos, plot.y + plot.height + 5);
-      });
+      [...new Set([0, 1, 2, 3, 4].map(quarter => Math.round(quarter * kernelLength / 4)))]
+        .forEach(index => {
+          const xPos = x(index);
+          ctx.beginPath();
+          ctx.moveTo(xPos, plot.y);
+          ctx.lineTo(xPos, plot.y + plot.height);
+          ctx.stroke();
+          ctx.fillText(String(index), xPos, plot.y + plot.height + 5);
+        });
 
       ctx.beginPath();
       ctx.moveTo(x(0), plot.y + plot.height);
       weights.forEach((weight, index) => ctx.lineTo(x(index + 1), y(weight)));
-      ctx.lineTo(x(HORIZON), plot.y + plot.height);
+      ctx.lineTo(x(kernelLength), plot.y + plot.height);
       ctx.closePath();
       ctx.save();
       ctx.globalAlpha = 0.12;
@@ -1368,11 +1557,23 @@
 
     function updateEquationDetails() {
       const equationNumbers = EQUATIONS[state.equation].equationNumbers;
+      const formulas = [...EQUATIONS[state.equation].formula];
+      if (isGrowingAveraging()) {
+        const etaFormula = state.algorithm === "2"
+          ? String.raw`\eta_t = 1 - (1/t)`
+          : state.algorithm === "7"
+            ? String.raw`\eta_t = 1 - \frac{2}{t+1} = \frac{t-1}{t+1}`
+            : String.raw`\eta_t = 1 - \frac{1-\gamma_t}{1-\gamma_t^t},\quad\gamma_t=e^{-L'/(t+1)}`;
+        formulas.push(etaFormula);
+      }
       const formulaElement = document.getElementById("formula");
       clearMath(formulaElement);
-      formulaElement.innerHTML = EQUATIONS[state.equation].formula.map((formula, index) =>
-        `<div class="equation-row"><span class="math-line">\\(${formula}\\)</span><span class="equation-number">${equationNumbers ? `(${equationNumbers[index]})` : index === 0 ? `(${state.equation})` : ""}</span></div>`
-      ).join("");
+      formulaElement.innerHTML = formulas.map((formula, index) => {
+        const equationNumber = equationNumbers
+          ? equationNumbers[index] || ""
+          : index === 0 ? state.equation : "";
+        return `<div class="equation-row"><span class="math-line">\\(${formula}\\)</span><span class="equation-number">${equationNumber ? `(${equationNumber})` : ""}</span></div>`;
+      }).join("");
       const equationCaption = document.getElementById("equationCaption");
       clearMath(equationCaption);
       equationCaption.innerHTML = EQUATIONS[state.equation].caption;
@@ -1382,6 +1583,19 @@
 
     function updateReadout() {
       document.getElementById("iterationValue").textContent = `${state.iteration} / ${HORIZON}`;
+      const growing = isGrowingAveraging();
+      const label = document.getElementById("scheduleReadoutLabel");
+      const mode = growing ? "growing" : "window";
+      if (label.dataset.mode !== mode) {
+        clearMath(label);
+        label.innerHTML = growing ? String.raw`\(\eta_{t+1}\)` : String.raw`\(\phi/\hat{\phi}\)`;
+        label.dataset.mode = mode;
+        typesetMath(label);
+      }
+      if (growing) {
+        document.getElementById("phiValue").textContent = growingEtaAt(state.iteration + 1).toFixed(3);
+        return;
+      }
       const phi = windowAt(state.iteration);
       document.getElementById("phiValue").textContent = `${phi.toFixed(3)} / ${(1 - phi).toFixed(3)}`;
     }
@@ -1452,15 +1666,15 @@
         document.querySelectorAll("[data-equation]").forEach(tab =>
           tab.setAttribute("aria-pressed", String(tab === button)));
         updateProfileControls();
+        updateAlgorithmControls();
         reset();
       });
     });
 
     document.querySelectorAll("[data-algorithm]").forEach(button => {
       button.addEventListener("click", () => {
+        if (isGrowingAveraging() && !["2", "4", "7"].includes(button.dataset.algorithm)) return;
         state.algorithm = button.dataset.algorithm;
-        document.querySelectorAll("[data-algorithm]").forEach(card =>
-          card.setAttribute("aria-pressed", String(card === button)));
         updateAlgorithmControls();
         reset();
       });
@@ -1486,7 +1700,6 @@
       updateAlgorithmControls();
       reset();
     });
-
     document.getElementById("muInput").addEventListener("input", event => {
       state.mu = Number(event.target.value);
       document.getElementById("muValue").textContent = state.mu.toFixed(2);
