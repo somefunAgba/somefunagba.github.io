@@ -15,7 +15,7 @@
     - Eqs. 119/120 show three states; Eq. 84 + 126 compares two. Growing averaging includes the Eq. 119
       and direct iterate averaging forms. BVP controls apply only to Eq. 84 + 126; growing averaging supports Uniform, EMA, and 1st-degree polynomial.
     - CENTER is the fixed target w*; seeded Gaussian gradient noise provides the stochasticity. Coordinate-wise RMS normalization is optional.
-    - Startup defaults to Eq. 84 + 126 and Algorithm 4 (L'=1). Reset reseeds noise; Stop pauses in place.
+    - Startup defaults to Eq. 84 + 126 and Algorithm 4 (L'=1); growing EMA initializes L'=4. Reset reseeds noise; Stop pauses in place.
     - MathJax is loaded from jsDelivr; a visible equation-panel message reports load or typesetting errors.
   -->
   <style>
@@ -206,6 +206,10 @@
     .readout { gap: 15px; white-space: nowrap; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
     .readout strong { color: var(--ink); font-size: 11px; font-weight: 710; }
     .readout .eta { color: var(--teal); }
+    #iterationValue { display: inline-block; width: 11ch; text-align: right; }
+    #phiValue { display: inline-block; width: 13ch; text-align: right; }
+    .movement-readout [id^="movementValue"] { display: inline-block; width: 7ch; text-align: right; }
+    #playButton { min-width: 70px; }
     .footer { display: flex; justify-content: space-between; gap: 12px; padding: 13px 3px 0; color: var(--faint); font-size: 9px; }
     .paper-credit { margin: 5px 3px 0; color: var(--faint); font-size: 9px; line-height: 1.5; text-align: center; }
 
@@ -586,6 +590,7 @@
       epsilon: 0,
       root: 1,
       lambda: 1,
+      growingLambda: 4,
       mu: 0.30,
       noise: 1,
       rmsNormalization: true,
@@ -633,7 +638,7 @@
     }
 
     function growingGamma(step) {
-      return Math.exp(-state.lambda / (step + 1));
+      return Math.exp(-state.growingLambda / (step + 1));
     }
 
     function growingEtaAt(step) {
@@ -757,7 +762,9 @@
         state.algorithm = "2";
       }
       document.getElementById("rootValue").textContent = state.root.toFixed(2);
-      document.getElementById("lambdaValue").textContent = state.lambda.toFixed(2);
+      const lambda = growing ? state.growingLambda : state.lambda;
+      document.getElementById("lambdaValue").textContent = lambda.toFixed(2);
+      document.getElementById("lambdaInput").value = lambda.toFixed(2);
       document.getElementById("rootControl").hidden = growing;
       document.getElementById("lambdaControl").hidden = state.algorithm !== "4";
       document.querySelectorAll("[data-algorithm]").forEach(card => {
@@ -1023,8 +1030,12 @@
       const bounds = canvas.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return null;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(bounds.width * ratio);
-      canvas.height = Math.round(bounds.height * ratio);
+      const pixelWidth = Math.round(bounds.width * ratio);
+      const pixelHeight = Math.round(bounds.height * ratio);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
       const ctx = canvas.getContext("2d");
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, bounds.width, bounds.height);
@@ -1696,7 +1707,11 @@
       reset();
     });
     document.getElementById("lambdaInput").addEventListener("input", event => {
-      state.lambda = Number(event.target.value);
+      if (isGrowingAveraging()) {
+        state.growingLambda = Number(event.target.value);
+      } else {
+        state.lambda = Number(event.target.value);
+      }
       updateAlgorithmControls();
       reset();
     });
