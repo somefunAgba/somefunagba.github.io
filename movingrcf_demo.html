@@ -127,7 +127,7 @@
     .profile-control output { color: var(--teal); font-variant-numeric: tabular-nums; font-weight: 720; }
     .profile-control input, .parameter-control input { width: 100%; accent-color: var(--teal); }
     .profile-control input:disabled { cursor: not-allowed; opacity: .45; }
-    .profile-note { grid-column: 1 / -1; margin: -4px 0 0; color: var(--faint); font-size: 9px; line-height: 1.5; }
+    .profile-note { grid-column: 1 / -1; margin: -4px 0 0; color: var(--ink); font-size: 9px; line-height: 1.5; }
     .algorithm-heading { margin: 15px 0 8px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
     .algorithm-options { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; min-width: 0; }
     .algorithm-card { display: flex; min-width: 0; min-height: 52px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 9px; background: #19212c; cursor: pointer; text-align: left; overflow-wrap: anywhere; transition: border-color .16s ease, background .16s ease; }
@@ -142,7 +142,14 @@
     .parameter-symbol { margin-left: .18em; }
     .parameter-control output { color: var(--teal); font-variant-numeric: tabular-nums; }
     .parameter-control[hidden] { display: none; }
-    .profile-formulas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+    .profile-formulas {display: grid;gap: 10px 20px;margin-top: 12px;
+      padding-top: 10px;border-top: 1px solid var(--line);
+      /* Default: fixed window */
+      grid-template-columns: repeat(2, minmax(0, 1fr));}
+
+    .profile-formulas.growing {grid-template-columns: repeat(1, minmax(0, 1fr)) 2fr;}
+
     .profile-formula-label { display: block; margin-bottom: 4px; color: var(--faint); font-size: 8px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
     .profile-formula { color: #cbd6e5; font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif; font-size: 12px; line-height: 1.65; }
     .profile-formula-note { display: block; margin-top: 2px; color: var(--faint); font-size: 8px; }
@@ -194,7 +201,7 @@
     .equation-number { color: #111; font-family: "Cambria Math", "Times New Roman", serif; font-size: 10px; text-align: right; }
     .equation-caption { margin: 6px 0 0; color: #111; font-size: 9px; line-height: 1.5; }
     .math-renderer-error { margin: 6px 0 0; color: #ff9c9c; font-size: 9px; line-height: 1.5; }
-    .toy-note { margin: 10px 0 0; color: var(--faint); font-size: 9px; line-height: 1.5; }
+    .toy-note { margin: 10px 0 0; color: var(--faint); font-size: 9px; line-height: 1.5; text-align: center; }
 
     /* Animation controls, readouts, and attribution */
     .transport-panel { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; padding: 13px 17px; }
@@ -262,8 +269,8 @@
     </header>
 
     <section class="intro">
-      <h1>Shape the learning trajectory.</h1>
-      <p>Explore how the paper’s update rules shape trajectories on a two-parameter loss surface. Tune the boundary-value problem (BVP) profile with \(m\) and \(\varepsilon\), select a parameter-domain window, and animate the resulting parameter states.</p>
+      <h1>Shaping the learning trajectory.</h1>
+      <p>Explore how the paper's update rules shape trajectories on a two-parameter loss surface. Tune the boundary-value problem (BVP) profile with \(m\) and \(\varepsilon\), select a parameter-domain window, and animate the resulting parameter states.</p>
     </section>
 
     <!-- Select the update rule and number of displayed states -->
@@ -286,13 +293,13 @@
               <span class="tab-topline"><span class="tab-eq">Eq. 123</span><span class="tab-count">3 iterates</span></span>
               <span class="tab-name">Equivalent realization</span>
             </button>
-            <button class="equation-tab" type="button" data-equation="corrected-residual-fixed" aria-pressed="false">
-              <span class="tab-topline"><span class="tab-eq">Corrected</span><span class="tab-count">1 state</span></span>
-              <span class="tab-name">Residual-recentered</span>
-            </button>
             <button class="equation-tab" type="button" data-equation="corrected-weighted-fixed" aria-pressed="false">
-              <span class="tab-topline"><span class="tab-eq">Corrected</span><span class="tab-count">1 state</span></span>
-              <span class="tab-name">Weighted average</span>
+              <span class="tab-topline"><span class="tab-eq">Eq. 82</span><span class="tab-count">1 iterate</span></span>
+              <span class="tab-name">Corrected weighted-average</span>
+            </button>
+            <button class="equation-tab" type="button" data-equation="corrected-residual-fixed" aria-pressed="false">
+              <span class="tab-topline"><span class="tab-eq">Eq. 138</span><span class="tab-count">1 iterate</span></span>
+              <span class="tab-name">Corrected residual-recentered</span>
             </button>
           </div>
         </div>
@@ -311,13 +318,13 @@
               <span class="tab-topline"><span class="tab-eq">Eq. 133</span><span class="tab-count">2 iterates</span></span>
               <span class="tab-name">Conventional iterate average</span>
             </button>
-            <button class="equation-tab" type="button" data-equation="corrected-residual-growing" aria-pressed="false">
-              <span class="tab-topline"><span class="tab-eq">Corrected</span><span class="tab-count">1 state</span></span>
-              <span class="tab-name">Residual-recentered</span>
-            </button>
             <button class="equation-tab" type="button" data-equation="corrected-weighted-growing" aria-pressed="false">
-              <span class="tab-topline"><span class="tab-eq">Corrected</span><span class="tab-count">1 state</span></span>
-              <span class="tab-name">Weighted average</span>
+              <span class="tab-topline"><span class="tab-eq">Eq. 134</span><span class="tab-count">1 iterate</span></span>
+              <span class="tab-name">Corrected weighted-average</span>
+            </button>
+            <button class="equation-tab" type="button" data-equation="corrected-residual-growing" aria-pressed="false">
+              <span class="tab-topline"><span class="tab-eq">Eq. 139</span><span class="tab-count">1 iterate</span></span>
+              <span class="tab-name">Corrected residual-recentered</span>
             </button>
           </div>
         </div>
@@ -341,7 +348,7 @@
           <span>Plateau \(\varepsilon\) <output id="epsilonValue" for="epsilonInput">0.00</output></span>
           <input id="epsilonInput" type="range" min="0" max="0.81" step="0.01" value="0">
         </label>
-        <p class="profile-note"><span id="profileName">4-point warmup-stable-decay</span> · \(m+\varepsilon&lt;1\).</p>
+        <p class="profile-note"><span id="profileName">4-point warmup-stable-decay</span> · \(\tilde{m} = m+\varepsilon < 1\).</p>
       </div>
       <p class="algorithm-heading">Selected parameter-averaging window</p>
       <div class="algorithm-options" role="group" aria-label="Select parameter-domain window schedule">
@@ -387,7 +394,7 @@
       <div class="profile-formulas" aria-label="Selected profile and parameter-domain window formulas">
         <div>
           <span class="profile-formula-label">BVP profile · Algorithm 1</span>
-          <span class="profile-formula">\(x(r;m,\varepsilon)=1-\min\left\{\frac{r}{m},\,1,\,\frac{1-r}{1-m-\varepsilon}\right\}\)</span>
+          <span class="profile-formula">\(x(r;m,\varepsilon)=1-\min\left\{\frac{r}{m},\,1,\,\frac{1-r}{1-\tilde{m}}\right\}\)</span>
           <small class="profile-formula-note">Omit \(r/m\) when \(m=0\).</small>
         </div>
         <div>
@@ -459,7 +466,7 @@
           <canvas id="movementChart" aria-label="Log-scale per-iteration movement for each active state"></canvas>
           <p class="movement-readout" id="movementReadout" aria-live="polite"></p>
         </section>
-        <p class="toy-note">Toy model: \(f(w)=0.2\lVert w-w^\ast\rVert^2-0.6\sum_i\cos(2(w_i-w_i^\ast))\).<br><br><span id="stepFormula">Per-coordinate RMS-normalized step: \(d_i(w)=-\mu\frac{\partial_i f+\sigma\xi_i}{\sqrt{(\partial_i f)^2+\sigma^2+\epsilon}}\), \(\epsilon=10^{-6}\), \(\xi_i\sim\mathcal{N}(0,1)\).</span></p>
+        <p class="toy-note">Model: \(f(w)=0.2\lVert w-w^\ast\rVert^2-0.6\sum_i\cos(2(w_i-w_i^\ast))\).<br><br><span id="stepFormula">Per-coordinate RMS-normalized step: \(d_i(w)=-\mu\frac{\partial_i f+\sigma\xi_i}{\sqrt{(\partial_i f)^2+\sigma^2+\epsilon}}\), \(\epsilon=10^{-6}\), \(\xi_i\sim\mathcal{N}(0,1)\).</span></p>
       </aside>
     </section>
 
@@ -506,6 +513,7 @@
 
     // --- Constants and update-rule definitions ---
     const HORIZON = 1000;
+    const a = 1 / HORIZON; // inverse horizon for normalized time
     const RMS_EPSILON = 1e-6;
     const INITIAL = [-2.7, 2.15];
     const CENTER = [1.05, -0.78];
@@ -538,13 +546,13 @@
     const EQUATIONS = {
       "fixed-residual": {
         labels: [
-          String.raw`\(w\) · base iterate`,
+          String.raw`\(w\) · iterate`,
           String.raw`\(\tilde{w}\) · weighted average`,
           String.raw`\(\tilde{e}\) · residual state`
         ],
         formula: [
           String.raw`w_{t+1}=w_t+d(w_t)`,
-          String.raw`\tilde{e}_{t+1}=\tilde{e}_t+\hat{\psi}_{t-t'\mid j}d(w_t)`,
+          String.raw`\tilde{e}_{t+1}=\tilde{e}_t+\hat{\psi}_{t-t'\mid \tau}\,\,d(w_t)`,
           String.raw`\tilde{w}_{t+1}=w_{t+1}-\tilde{e}_{t+1}`
         ],
         equationNumbers: ["122", "", ""],
@@ -552,32 +560,32 @@
       },
       "fixed-equivalent": {
         labels: [
-          String.raw`\(w\) · composed iterate`,
+          String.raw`\(w\) · iterate`,
           String.raw`\(\tilde{w}\) · weighted state`,
           String.raw`\(\tilde{e}\) · residual state`
         ],
         formula: [
-          String.raw`\tilde{e}_{t+1}=\tilde{e}_t+\hat{\psi}_{t-t'\mid j}d(w_t)`,
-          String.raw`\tilde{w}_{t+1}=\tilde{w}_t+\psi_{t-t'\mid j}d(w_t)`,
+          String.raw`\tilde{e}_{t+1}=\tilde{e}_t+\hat{\psi}_{t-t'\mid \tau}\,\,d(w_t)`,
+          String.raw`\tilde{w}_{t+1}=\tilde{w}_t+\psi_{t-t'\mid \tau}\,\,d(w_t)`,
           String.raw`w_{t+1}=\tilde{w}_{t+1}+\tilde{e}_{t+1}`
         ],
         equationNumbers: ["123", "", ""],
-        caption: String.raw`Equivalent fixed-window realization; initialize \(\tilde{w}_{t'}=w_{t'}\) and \(\tilde{e}_{t'}=0\).`
+        caption: String.raw`(Equivalent form) Fixed-window residual realization; initialize \(\tilde{w}_{t'}=w_{t'}\) and \(\tilde{e}_{t'}=0\).`
       },
       "growing-residual": {
         labels: [
-          String.raw`\(w\) · base iterate`,
+          String.raw`\(w\) · iterate`,
           String.raw`\(\tilde{w}\) · growing average`,
           String.raw`\(\tilde{e}\) · residual state`
         ],
         formula: [
           String.raw`w_{t+1}=w_t+d(w_t)`,
-          String.raw`\hat{e}_t=\hat{\psi}_{t-1\mid t}\hat{e}_{t-1}+d(w_t)`,
-          String.raw`\tilde{e}_{t+1}=\hat{\psi}_{t\mid t+1}\hat{e}_t`,
+          String.raw`\hat{e}_t=\hat{\psi}_{t-1-t'\mid t}\,\,\hat{e}_{t-1}+d(w_t)`,
+          String.raw`\tilde{e}_{t+1}=\hat{\psi}_{t-t'\mid t+1}\,\,\hat{e}_t`,
           String.raw`\tilde{w}_{t+1}=w_{t+1}-\tilde{e}_{t+1}`
         ],
         equationNumbers: ["130", "", "", ""],
-        caption: String.raw`Growing residual-state realization; the full window uses \(t'=0\) and initializes \(\hat{e}_{t'}=0\).`
+        caption: String.raw`Growing residual-state realization; initializes \(\hat{e}_{t'}=0\).`
       },
       "growing-equivalent": {
         labels: [
@@ -586,51 +594,55 @@
           String.raw`\(\tilde{e}\) · residual state`
         ],
         formula: [
-          String.raw`\hat{e}_t=\hat{\psi}_{t-1\mid t}\hat{e}_{t-1}+d(w_t)`,
-          String.raw`\tilde{w}_{t+1}=\tilde{w}_t+\psi_{t\mid t+1}\hat{e}_t`,
-          String.raw`w_{t+1}=\tilde{w}_{t+1}+\hat{\psi}_{t\mid t+1}\hat{e}_t`
+          String.raw`\hat{e}_t=\hat{\psi}_{t-1-t'\mid t}\,\,\hat{e}_{t-1}+d(w_t)`,
+          String.raw`\tilde{w}_{t+1}=\tilde{w}_t+\psi_{t-t'\mid t+1}\,\,\hat{e}_t`,
+          String.raw`w_{t+1}=\tilde{w}_{t+1}+\hat{\psi}_{t-t'\mid t+1}\,\,\hat{e}_t`
         ],
         equationNumbers: ["132", "", ""],
         caption: String.raw`Equivalent growing-window realization; initialize \(\tilde{w}_{t'}=w_{t'}\) and \(\hat{e}_{t'}=0\).`
       },
       "direct-averaging": {
         labels: [
-          String.raw`\(w\) · base iterate`,
+          String.raw`\(w\) · iterate`,
           String.raw`\(\tilde{w}\) · iterate average`
         ],
         formula: [
           String.raw`w_{t+1}=w_t+d(w_t)`,
-          String.raw`\tilde{w}_{t+1}=\eta_{t+1}\tilde{w}_{t}+(1-\eta_{t+1})w_{t+1}`
+          String.raw`\tilde{w}_{t+1}=\hat{\psi}_{t-t'\mid t+1}\,\,\tilde{w}_{t}\,+\,(1-\hat{\psi}_{t-t'\mid t+1})\,\,w_{t+1}`
         ],
         equationNumbers: ["", "133"],
-        caption: String.raw`Conventional iterate averaging with \(\eta_{t+1}=1-a_{t+1\mid t+1}\) and \(\tilde{w}_{t'}=0\).`
+        caption: String.raw`Conventional iterate averaging with \(\hat{\psi}_{t-t'\mid t+1}=1-a_{t+1\mid t+1}\) and \(\tilde{w}_{t'}=0\).`
       },
       "corrected-residual-fixed": {
         labels: [String.raw`\(\acute{w}\) · corrected residual-recentered iterate`],
         formula: [
-          String.raw`\acute{w}_{t+1}=\acute{w}_t+\hat{\mu}\hat{\psi}_{t-t'\mid j}d(\acute{w}_t)`
+          String.raw`\acute{w}_{t+1}=\acute{w}_t+\hat{\mu}\,\,\hat{\psi}_{t-t'\mid \tau}\,\,d(\acute{w}_t)`
         ],
+        equationNumbers: ["138"],
         caption: String.raw`Fixed-window corrected residual-recentered update; \(\hat{\mu}=1\) because the step scale is included in \(d\).`
       },
       "corrected-residual-growing": {
         labels: [String.raw`\(\acute{w}\) · corrected residual-recentered iterate`],
         formula: [
-          String.raw`\acute{w}_{t+1}=\acute{w}_t+\hat{\mu}\hat{\psi}_{t\mid t+1}d(\acute{w}_t)`
+          String.raw`\acute{w}_{t+1}=\acute{w}_t+\hat{\mu}\,\,\hat{\psi}_{t-t'\mid t+1}\,\,d(\acute{w}_t)`
         ],
+        equationNumbers: ["139"],
         caption: String.raw`Growing-window corrected residual-recentered update; \(\hat{\mu}=1\) because the step scale is included in \(d\).`
       },
       "corrected-weighted-fixed": {
         labels: [String.raw`\(\hat{w}\) · corrected weighted-average iterate`],
         formula: [
-          String.raw`\hat{w}_{t+1}=\hat{w}_t+\hat{\mu}\psi_{t-t'\mid\tau}d(\hat{w}_t)`
+          String.raw`\hat{w}_{t+1}=\hat{w}_t+\hat{\mu}\,\,\psi_{t-t'\mid\tau}\,\,d(\hat{w}_t)`
         ],
+        equationNumbers: ["82"],
         caption: String.raw`Fixed-window corrected weighted-average update; \(\hat{\mu}=1\) because the step scale is included in \(d\).`
       },
       "corrected-weighted-growing": {
         labels: [String.raw`\(\hat{w}\) · corrected weighted-average iterate`],
         formula: [
-          String.raw`\hat{w}_{t+1}=\hat{w}_t+\hat{\mu}\psi_{t\mid t+1}d(\hat{w}_t)`
+          String.raw`\hat{w}_{t+1}=\hat{w}_t+\hat{\mu}\,\,\psi_{t-t'\mid t+1}\,\,d(\hat{w}_t)`
         ],
+        equationNumbers: ["134"],
         caption: String.raw`Growing-window corrected weighted-average update; \(\hat{\mu}=1\) because the step scale is included in \(d\).`
       }
     };
@@ -661,6 +673,7 @@
     const scheduleChart = document.getElementById("scheduleChart");
     const playButton = document.getElementById("playButton");
     let landscapeBackground = null;
+
 
     // --- Schedule composition: normalized time -> BVP profile -> base window ---
     function profileAt(r) {
@@ -696,36 +709,171 @@
       ].includes(state.equation);
     }
 
+    function updateFormulaLayout() {
+      document
+        .querySelector('.profile-formulas')
+        .classList.toggle('growing', isGrowingAveraging());
+    }
+
+
     function growingGamma() {
-      return Math.exp(-state.growingLambda / HORIZON);
+      return Math.exp(-state.growingLambda / (state.iteration + 1));
+    }
+
+    // function growingEtaAt(step) {
+    //   if (step <= 0) return 0;
+    //   if (state.algorithm === "2") return 1 - 1 / step;
+    //   if (state.algorithm === "7") return (step - 1) / (step + 1);
+    //   if (state.algorithm === "8") {
+    //     return 1 - 6 * step / ((step + 1) * (2 * step + 1));
+    //   }
+    //   if (state.algorithm === "9") {
+    //     return 1 - 4 * step / ((step + 1) ** 2);
+    //   }
+    //   const gamma = growingGamma();
+    //   const gammaPower = Math.pow(gamma, step);
+    //   return 1 - (1 - gamma) / (1 - gammaPower);
+    // }
+
+
+    function growingHatPsiAt(r) {
+      const mTilde = state.m + state.epsilon;
+      const a = 1 / HORIZON;
+
+      if (r <= mTilde) {
+        return 0;
+      }
+
+      switch (state.algorithm) {
+
+        case "2":
+          return (r - mTilde) / (r + a - mTilde);
+
+        case "4": {
+          const L = state.growingLambda;
+
+          return (
+            (Math.exp(L * (r - mTilde) / (r + a)) - 1) /
+            (Math.exp(L * (r + a - mTilde) / (r + a)) - 1)
+          );
+        }
+
+        case "7":
+          return (
+            (r * (r + a) - mTilde * (mTilde + a)) /
+            ((r + a) * (r + 2 * a) - mTilde * (mTilde + a))
+          );
+
+        case "8":
+          return (
+            (
+              r * (r + a) * (2*r + a) -
+              mTilde * (mTilde + a) * (2*mTilde +  a)
+            ) /
+            (
+              (r + a) * (r + 2 * a) * (2 * r + 3 * a) -
+              mTilde * (mTilde + a) * (2*mTilde + a)
+            )
+          );
+
+        case "9":
+          return (
+            (
+              r * r * (r + a) * (r + a) -
+              mTilde * mTilde * (mTilde + a) * (mTilde + a)
+            ) /
+            (
+              (r + a) * (r + a) * (r + 2 * a) * (r + 2 * a) -
+              mTilde * mTilde * (mTilde + a) * (mTilde + a)
+            )
+          );
+
+        default:
+          return 0;
+      }
+    }
+
+    function growingPsiAt(r) {
+      return 1 - growingHatPsiAt(r);
     }
 
     function growingEtaAt(step) {
-      if (step <= 0) return 0;
-      if (state.algorithm === "2") return 1 - 1 / step;
-      if (state.algorithm === "7") return (step - 1) / (step + 1);
-      if (state.algorithm === "8") {
-        return 1 - 6 * step / ((step + 1) * (2 * step + 1));
+      if (step <= 0) {
+        return 0;
       }
-      if (state.algorithm === "9") {
-        return 1 - 4 * step / ((step + 1) ** 2);
-      }
-      const gamma = growingGamma();
-      const gammaPower = Math.pow(gamma, step);
-      return 1 - (1 - gamma) / (1 - gammaPower);
-    }
+      const r = step / HORIZON;
+      // The growing-window eta or hat_psi is the complement of the growing-window psi raised to the 1/p power.
+      return 1 - Math.pow(growingPsiAt(r), 1 / state.root);
+    }  
 
+    // function growingKernelWeights(windowLength) {
+    //   const etaValues = Array.from(
+    //     { length: windowLength + 1 },
+    //     (_, step) => 1 - growingEtaAt(step)
+    //   );
+    //   const weights = new Array(windowLength);
+    //   let suffixProduct = 1;
+    //   for (let index = windowLength; index >= 1; index -= 1) {
+    //     weights[index - 1] = (1 - etaValues[index]) * suffixProduct;
+    //     suffixProduct *= etaValues[index];
+    //   }
+    //   return weights;
+    // }
     function growingKernelWeights(windowLength) {
-      const etaValues = Array.from(
-        { length: windowLength + 1 },
-        (_, step) => growingEtaAt(step)
-      );
-      const weights = new Array(windowLength);
-      let suffixProduct = 1;
-      for (let index = windowLength; index >= 1; index -= 1) {
-        weights[index - 1] = (1 - etaValues[index]) * suffixProduct;
-        suffixProduct *= etaValues[index];
+      const tPrime = Math.round((state.m + state.epsilon) * HORIZON);
+      const t = state.iteration;
+
+      const gamma = growingGamma();
+
+      const weights = [];
+
+      for (let k = tPrime + 1; k <= t + 1; k += 1) {
+
+        let weight;
+
+        switch (state.algorithm) {
+
+          case "2": // q = 0
+            weight = 1 / (t + 1 - tPrime);
+            break;
+
+          case "7": // q = 1
+            weight =
+              (2 * k) /
+              ((t + 1) * (t + 2) - tPrime * (tPrime + 1));
+            break;
+
+          case "8": // q = 2
+            weight =
+              (6 * k * k) /
+              (
+                (t + 1) * (t + 2) * (2 * t + 3) -
+                tPrime * (tPrime + 1) * (2 * tPrime + 1)
+              );
+            break;
+
+          case "9": // q = 3
+            weight =
+              (4 * k * k * k) /
+              (
+                (t + 1) ** 2 * (t + 2) ** 2 -
+                (tPrime * (tPrime + 1)) ** 2
+              );
+            break;
+
+          case "4": // EMA
+            weight =
+              ((1 - gamma) * Math.pow(gamma, t + 1 - k)) /
+              (1 - Math.pow(gamma, t + 1 - tPrime));
+            break;
+
+          default:
+            weight = 0;
+        }
+
+        weights.push(weight);
       }
+
       return weights;
     }
 
@@ -787,24 +935,20 @@
         return Math.pow(Math.max(0, qValue), 1 / state.root);
       }
       if (state.algorithm === "7") {
-        const xClamped = Math.max(0, Math.min(1, x));
-        const t = xClamped * HORIZON;
-        const tail = 1 - t * (t + 1) /
-          (HORIZON * (HORIZON + 1));
-        return Math.pow(Math.max(0, tail), 1 / state.root);
+        const hat_phi = x *(x + a) / (1+a);
+        const phi = 1 - hat_phi;
+        return Math.pow(phi, 1 / state.root);
       }
       if (state.algorithm === "8") {
-        const xClamped = Math.max(0, Math.min(1, x));
-        const t = xClamped * HORIZON;
-        const tail = 1 - t * (t + 1) * (2 * t + 1) /
-          (HORIZON * (HORIZON + 1) * (2 * HORIZON + 1));
-        return Math.pow(Math.max(0, tail), 1 / state.root);
+        const half_a = 0.5 * a;
+        const hat_phi = (x * (x + a) * (x + half_a)) / ((1+a) * (1 + half_a));
+        const phi = 1 - hat_phi;
+        return Math.pow(phi, 1 / state.root);
       }
       if (state.algorithm === "9") {
-        const xClamped = Math.max(0, Math.min(1, x));
-        const t = xClamped * HORIZON;
-        const tail = 1 - (t * (t + 1) / (HORIZON * (HORIZON + 1))) ** 2;
-        return Math.pow(Math.max(0, tail), 1 / state.root);
+        const hat_phi = (x *(x + a) / (1+a)) ** 2;
+        const phi = 1 - hat_phi;
+        return Math.pow(phi, 1 / state.root);
       }
       const numerator = Math.exp(state.lambda) - Math.exp(state.lambda * x);
       return Math.pow(Math.max(0, numerator / (Math.exp(state.lambda) - 1)), 1 / state.root);
@@ -812,7 +956,7 @@
 
     function windowAt(step) {
       const r = Math.max(0, Math.min(1, step / HORIZON));
-      if (isGrowingAveraging()) return 1 - growingEtaAt(step + 1);
+      if (isGrowingAveraging()) return growingEtaAt(step);
       return baseWindowAt(profileAt(r));
     }
 
@@ -820,11 +964,36 @@
     function updateProfileControls() {
       const mInput = document.getElementById("mInput");
       const epsilonInput = document.getElementById("epsilonInput");
-      const canTuneProfile = !isGrowingAveraging();
-      mInput.disabled = !canTuneProfile;
-      epsilonInput.disabled = !canTuneProfile;
+      
+      // const canTuneProfile = !isGrowingAveraging();
+      // mInput.disabled = !canTuneProfile;
+      // epsilonInput.disabled = !canTuneProfile;
+
+      const fixedCorrected =
+        state.equation === "corrected-weighted-fixed" ||
+        state.equation === "corrected-residual-fixed";
+
+      // m is only available for the two fixed corrected methods
+      mInput.disabled = !fixedCorrected;
+
+      // epsilon is available for everything except corrected-residual-growing
+      epsilonInput.disabled =
+        state.equation === "corrected-residual-growing";
+
+      // force m to zero whenever it is not editable
+      if (!fixedCorrected) {
+        state.m = 0;
+        mInput.value = 0;
+      }
+
+      // force epsilon to zero whenever it is not editable
+      if (epsilonInput.disabled) {
+        state.epsilon = 0;
+        epsilonInput.value = 0;
+      }
+
       mInput.value = state.m.toFixed(2);
-      const maxEpsilon = Math.max(0, 0.99 - state.m);
+      const maxEpsilon = Math.max(0, 1 - state.m);
       epsilonInput.max = maxEpsilon.toFixed(2);
       if (state.epsilon > maxEpsilon) {
         state.epsilon = maxEpsilon;
@@ -842,9 +1011,18 @@
               ? "3-point warmup-decay"
               : "3-point stable-decay";
       document.getElementById("profileName").textContent = profileName;
-      document.getElementById("profileControlNote").textContent = isGrowingAveraging()
-        ? "BVP profile controls are disabled for the growing averaging form."
-        : "Set warmup and plateau values directly, then select a schedule.";
+      // document.getElementById("profileControlNote").textContent =
+      //   fixedCorrected
+      //     ? "Set warmup and plateau values directly, then select a schedule."
+      //       : state.equation === "corrected-residual-growing"
+      //         ? "Both warmup and plateau are fixed for this growing form."
+      //         : "warmup is fixed at 0 for this update rule; only plateau may be adjusted.";
+      document.getElementById("profileControlNote").textContent =
+        fixedCorrected
+          ? "Adjust both m and ε."
+          : state.equation === "corrected-residual-growing"
+            ? "m and ε are fixed for this update rule."
+            : "m is fixed at 0; only ε can be adjusted.";
     }
 
     function clearMath(element) {
@@ -872,7 +1050,7 @@
       const lambda = growing ? state.growingLambda : state.lambda;
       document.getElementById("lambdaValue").textContent = lambda.toFixed(2);
       document.getElementById("lambdaInput").value = lambda.toFixed(2);
-      document.getElementById("rootControl").hidden = growing;
+      // document.getElementById("rootControl").hidden = growing;
       document.getElementById("lambdaControl").hidden = state.algorithm !== "4";
       document.querySelectorAll("[data-algorithm]").forEach(card => {
         const supported = !growing || ["2", "4", "7", "8", "9"].includes(card.dataset.algorithm);
@@ -909,7 +1087,7 @@
       clearMath(kernelFormula);
       if (growing) {
         if (state.algorithm === "2") {
-          kernelFormula.innerHTML = String.raw`Growing uniform iterate weights: \(a_{k\mid t+1}=\frac{1}{t+1},\ 1\le k\le t+1\).`;
+          kernelFormula.innerHTML = String.raw`Growing uniform iterate weights: \(a_{k\mid t+1}=\frac{1}{t+1-t'},\ t'+1\le k\le t+1\).`;
         } else if (state.algorithm === "7") {
           kernelFormula.innerHTML = String.raw`Growing first-degree polynomial iterate weights: \(a_{k\mid t+1}=\frac{2k}{(t+1)(t+2)},\ 1\le k\le t+1\).`;
         } else if (state.algorithm === "8") {
@@ -923,7 +1101,7 @@
         if (state.root !== 1) {
           kernelFormula.innerHTML = String.raw`p-rooted base-window weights: \(a_k=\phi_{\mathrm{base}}((k-1)/\tau)-\phi_{\mathrm{base}}(k/\tau)\).`;
         } else if (state.algorithm === "2") {
-          kernelFormula.innerHTML = String.raw`Uniform kernel: \(a_{k\mid\tau}=\frac{1}{\tau}\).`;
+          kernelFormula.innerHTML = String.raw`Uniform kernel: \(a_{k\mid\tau}=\frac{1}{\tau-t'}\).`;
         } else if (state.algorithm === "3") {
           kernelFormula.innerHTML = String.raw`1st-order discrete sine kernel: \(a_{k\mid\tau}=\sin\!\left(\frac{\pi}{2\tau}\right)\sin(\pi u_k),\ u_k=\frac{k-\frac12}{\tau}\).`;
         } else if (state.algorithm === "4") {
@@ -946,16 +1124,16 @@
         "3": String.raw`\phi_3(x;p)=\cos^{2/p}\left(\frac{\pi x}{2}\right)`,
         "4": String.raw`\phi_4(x;p,L')=\left(\frac{e^{L'}-e^{xL'}}{e^{L'}-1}\right)^{1/p}`,
         "5": String.raw`\phi_Q(x;p)=\left[\frac12\left(1-\frac{\operatorname{erf}\left(\frac{\sqrt{\pi}}{2}(2x-1)\right)}{\operatorname{erf}\left(\frac{\sqrt{\pi}}{2}\right)}\right)\right]^{1/p}`,
-        "7": String.raw`\phi_7(x;p)=\left[1-\frac{x(xT+1)}{T+1}\right]^{1/p}`,
-        "8": String.raw`\phi_8(x;p)=\left[1-\frac{xT(xT+1)(2xT+1)}{T(T+1)(2T+1)}\right]^{1/p}`,
-        "9": String.raw`\phi_9(x;p)=\left[1-\left(\frac{xT(xT+1)}{T(T+1)}\right)^2\right]^{1/p}`
+        "7": String.raw`\phi_7(x;p)=\left[1-\frac{x\,(x+a)}{1+a}\right]^{1/p};\quad a=\frac{1}{\tau},\quad T=${HORIZON}`,
+        "8": String.raw`\phi_8(x;p)=\left[1-\frac{x\,(x+a)\,(x + \,0.5\,a)}{(1+a)\,(1\,+\,0.5\,a)}\right]^{1/p}; \quad a=\frac{1}{\tau},\quad T=${HORIZON}`,
+        "9": String.raw`\phi_9(x;p)=\left[1-\left(\frac{x(x+a)}{1+a}\right)^2\right]^{1/p}; \quad a=\frac{1}{\tau},\quad T=${HORIZON}`
       };
       if (growing) {
-        formulas["2"] = String.raw`\eta_t = 1 - (1/t)`;
-        formulas["4"] = String.raw`\eta_t = 1 - \frac{1-\tilde{\gamma}}{1-\tilde{\gamma}^t},\quad\tilde{\gamma}=e^{-L'/\tau},\quad L'=${state.growingLambda},\ \tau=${HORIZON}`;
-        formulas["7"] = String.raw`\eta_t = 1 - \frac{2}{t+1} = \frac{t-1}{t+1}`;
-        formulas["8"] = String.raw`\eta_t = 1-\frac{6t}{(t+1)(2t+1)}`;
-        formulas["9"] = String.raw`\eta_t = 1-\frac{4t}{(t+1)^2}`;
+        formulas["2"] = String.raw`{\psi}_{t-t'\,\mid\,t+1} = 1 - \frac{r - \tilde{m}}{r + a -\tilde{m}};\quad a=\frac{1}{\tau},\quad T=${HORIZON},\, m=0;\quad\eta_{t+1} = \hat{\psi}_{t-t'\,\mid\,t+1}=1-{\psi}_{t-t'\,\mid\,t+1}`;
+        formulas["4"] = String.raw`\psi_{t-t'\,\mid\,t+1} = \frac{1-e^{-L'\frac{a}{r+a}}}{1-e^{-L'\frac{r+a-\tilde{m}}{r+a}}},\quad L'=${state.growingLambda},\, a=\frac{1}{\tau}, \tau=${HORIZON};\quad\eta_{t+1} = \hat{\psi}_{t-t'\,\mid\,t+1}=1-{\psi}_{t-t'\,\mid\,t+1}=\frac{e^{L'\frac{r-\tilde{m}}{r+a}}-1}{e^{L'\frac{r+a-\tilde{m}}{r+a}}-1}`;
+        formulas["7"] = String.raw`{\psi}_{t-t'\,\mid\,t+1} = 1 - \frac{r(r+a) - \tilde{m}(\tilde{m}+a)}{(r+a)(r+2a) -\tilde{m}(\tilde{m}+a)};\quad a=\frac{1}{\tau},\quad T=${HORIZON},\, m=0;\quad\eta_{t+1} = \hat{\psi}_{t-t'\,\mid\,t+1}=1-{\psi}_{t-t'\,\mid\,t+1}`;
+        formulas["8"] = String.raw`{\psi}_{t-t'\,\mid\,t+1} = 1 - \frac{r(r+a)(2r+a) - \tilde{m}(\tilde{m}+a)(2\tilde{m}+a)}{(r+a)(r+2a)(2r+3a) -\tilde{m}(\tilde{m}+a)(2\tilde{m}+a)};\quad a=\frac{1}{\tau},\quad T=${HORIZON},\, m=0;\quad\eta_{t+1} = \hat{\psi}_{t-t'\,\mid\,t+1}=1-{\psi}_{t-t'\,\mid\,t+1}`;
+        formulas["9"] = String.raw`{\psi}_{t-t'\,\mid\,t+1} = 1 - \frac{r^2(r+a)^2 - \tilde{m}^2(\tilde{m}+a)^2}{(r+a)^2(r+2a)^2 -\tilde{m}^2(\tilde{m}+a)^2};\quad a=\frac{1}{\tau},\quad T=${HORIZON},\, m=0;\quad\eta_{t+1} = \hat{\psi}_{t-t'\,\mid\,t+1}=1-{\psi}_{t-t'\,\mid\,t+1}`;
       }
       const formulaLabel = document.getElementById("windowFormulaLabel");
       formulaLabel.textContent = growing ? "Growing averaging window" : "Parameter-domain window";
@@ -1112,7 +1290,7 @@
         pause();
         return;
       }
-      state.iteration += 1;
+      // state.iteration += 1;
       const phi = windowAt(state.iteration);
       const hatPhi = 1 - phi;
       const model = state.model;
@@ -1138,8 +1316,8 @@
           clone(model.residual)
         ];
       } else if (equation === "growing-residual") {
-        const etaT = growingEtaAt(state.iteration - 1);
-        const etaNext = growingEtaAt(state.iteration);
+        const etaT = growingEtaAt(state.iteration);
+        const etaNext = growingEtaAt(state.iteration + 1);
         const delta = difference(model.raw);
         model.raw = add(model.raw, delta);
         model.estimatedResidual = add(
@@ -1153,8 +1331,8 @@
           clone(model.residual)
         ];
       } else if (equation === "growing-equivalent") {
-        const etaT = growingEtaAt(state.iteration - 1);
-        const etaNext = growingEtaAt(state.iteration);
+        const etaT = growingEtaAt(state.iteration);
+        const etaNext = growingEtaAt(state.iteration + 1);
         const delta = difference(model.raw);
         model.estimatedResidual = add(
           scale(model.estimatedResidual, etaT),
@@ -1172,7 +1350,7 @@
           clone(model.residual)
         ];
       } else if (equation === "direct-averaging") {
-        const etaNext = growingEtaAt(state.iteration);
+        const etaNext = growingEtaAt(state.iteration + 1);
         const delta = difference(model.raw);
         model.raw = add(model.raw, delta);
         model.weighted = add(
@@ -1191,10 +1369,10 @@
         const coefficient = equation === "corrected-residual-fixed"
           ? hatPhi
           : equation === "corrected-residual-growing"
-            ? growingEtaAt(state.iteration)
+            ? growingEtaAt(state.iteration + 1)
             : equation === "corrected-weighted-fixed"
               ? phi
-              : 1 - growingEtaAt(state.iteration);
+              : 1 - growingEtaAt(state.iteration + 1);
         model.raw = add(point, scale(delta, coefficient));
         model.points = [clone(model.raw)];
       } else {
@@ -1204,6 +1382,7 @@
       model.points.forEach((point, index) => model.trails[index].push(clone(point)));
       updateReadout();
       drawAll();
+      state.iteration += 1;
     }
 
     // --- Canvas infrastructure and parameter-space landscape ---
@@ -1479,7 +1658,7 @@
       const x = step => plot.x + (step / HORIZON) * plot.width;
       const y = value => plot.y + (1 - value) * plot.height;
       const curves = isGrowingAveraging()
-        ? [{ color: HAT_PHI_COLOR, valueAt: step => growingEtaAt(step + 1) }]
+        ? [{ color: HAT_PHI_COLOR, valueAt: step => growingEtaAt(step) }]
         : [
           { color: PHI_COLOR, valueAt: windowAt },
           { color: HAT_PHI_COLOR, valueAt: step => 1 - windowAt(step) }
@@ -1538,7 +1717,7 @@
       ctx.stroke();
       ctx.restore();
       const currentValues = isGrowingAveraging()
-        ? [{ color: HAT_PHI_COLOR, value: growingEtaAt(state.iteration + 1) }]
+        ? [{ color: HAT_PHI_COLOR, value: growingEtaAt(state.iteration) }]
         : [
           { color: PHI_COLOR, value: windowAt(state.iteration) },
           { color: HAT_PHI_COLOR, value: 1 - windowAt(state.iteration) }
@@ -1566,7 +1745,13 @@
       document.getElementById("kernelTimingNote").textContent = growing
         ? `Weights shown at iteration t = ${state.iteration}; BVP profile disabled.`
         : "The BVP profile sets their timing.";
-      const kernelLength = growing ? Math.max(1, state.iteration + 1) : HORIZON;
+
+      // const kernelLength = growing ? Math.max(1, state.iteration + 1) : HORIZON;
+      const tPrime = Math.round((state.m + state.epsilon) * HORIZON);
+      const kernelLength = growing
+        ? Math.max(1, state.iteration + 1 - tPrime)
+        : HORIZON;
+
       const weights = growing
         ? growingKernelWeights(kernelLength)
         : fixedKernelWeights(kernelLength);
@@ -1736,7 +1921,7 @@
 
       const movementReadout = document.getElementById("movementReadout");
       clearMath(movementReadout);
-      movementReadout.innerHTML = `Latest \\(\\lvert\\Delta\\mathrm{state}\\rvert\\) · ${EQUATIONS[state.equation].labels
+      movementReadout.innerHTML = `Latest \\(\\lvert\\Delta\,\\mathrm{state}\\rvert\\) · ${EQUATIONS[state.equation].labels
         .map((name, index) => `<span>${name}: <span id="movementValue${index}">0</span></span>`)
         .join(" · ")}`;
       typesetMath(movementReadout);
@@ -1747,14 +1932,14 @@
       const formulas = [...EQUATIONS[state.equation].formula];
       if (isGrowingAveraging()) {
         const etaFormula = state.algorithm === "2"
-          ? String.raw`\eta_t = 1 - (1/t)`
+          ? String.raw`\eta_{t+1} = \hat\psi_{t-t'\,\mid\,t+1} = 1 - \frac{1}{t+1-t'}`
           : state.algorithm === "7"
-            ? String.raw`\eta_t = 1 - \frac{2}{t+1} = \frac{t-1}{t+1}`
+            ? String.raw`\eta_{t+1} = \hat\psi_{t-t'\,\mid\,t+1} = 1 - \frac{2\,(t+1)}{(t+1)(t+2) -t'(t'+1)}`
             : state.algorithm === "8"
-              ? String.raw`\eta_t = 1-\frac{6t}{(t+1)(2t+1)}`
+              ? String.raw`\eta_{t+1} = \hat\psi_{t-t'\,\mid\,t+1} = 1-\frac{6(t+1)^2}{(t+1)(t+2)(2t+3)-t'(t'+1)(2t'+1)}`
               : state.algorithm === "9"
-                ? String.raw`\eta_t = 1-\frac{4t}{(t+1)^2}`
-                : String.raw`\eta_t = 1 - \frac{1-\tilde{\gamma}}{1-\tilde{\gamma}^t},\quad\tilde{\gamma}=e^{-L'/\tau},\quad L'=${state.growingLambda},\ \tau=${HORIZON}`;
+                ? String.raw`\eta_{t+1} = \hat\psi_{t-t'\,\mid\,t+1} = 1 - \frac{(2\,(t+1))^2}{((t+1)(t+2))^2 -(t'(t'+1))^2}`
+                : String.raw`\eta_{t+1} = \hat\psi_{t-t'\,\mid\,t+1} = 1 - \frac{1-\tilde{\gamma}^\vphantom{{t+1-t'}}}{1-\tilde{\gamma}^{t+1-t'}}=\frac{\tilde{\gamma}-\tilde{\gamma}^{t+1-t'}}{1-\tilde{\gamma}^{t+1-t'}};\quad\tilde{\gamma}=e^{-\frac{L'}{t+1}}`;
         formulas.push(etaFormula);
       }
       const formulaElement = document.getElementById("formula");
@@ -1773,7 +1958,7 @@
     }
 
     function updateReadout() {
-      document.getElementById("iterationValue").textContent = `${state.iteration} / ${HORIZON}`;
+      document.getElementById("iterationValue").textContent = `${state.iteration+1} / ${HORIZON}`;
       const growing = isGrowingAveraging();
       const label = document.getElementById("scheduleReadoutLabel");
       const mode = growing ? "growing" : "window";
@@ -1784,7 +1969,7 @@
         typesetMath(label);
       }
       if (growing) {
-        document.getElementById("phiValue").textContent = growingEtaAt(state.iteration + 1).toFixed(3);
+        document.getElementById("phiValue").textContent = growingEtaAt(state.iteration).toFixed(3);
         return;
       }
       const phi = windowAt(state.iteration);
@@ -1850,14 +2035,17 @@
       state.animationFrame = window.requestAnimationFrame(animationFrame);
     }
 
+    
     // --- Control event wiring and automatic startup ---
     document.querySelectorAll("[data-equation]").forEach(button => {
       button.addEventListener("click", () => {
         state.equation = button.dataset.equation;
+        updateFormulaLayout();
         document.querySelectorAll("[data-equation]").forEach(tab =>
           tab.setAttribute("aria-pressed", String(tab === button)));
         updateProfileControls();
         updateAlgorithmControls();
+        // updateFormulaLayout();
         reset();
       });
     });
@@ -1866,6 +2054,7 @@
       button.addEventListener("click", () => {
         if (isGrowingAveraging() && !["2", "4", "7", "8", "9"].includes(button.dataset.algorithm)) return;
         state.algorithm = button.dataset.algorithm;
+        updateProfileControls();
         updateAlgorithmControls();
         reset();
       });
