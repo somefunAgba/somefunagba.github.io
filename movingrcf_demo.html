@@ -285,7 +285,7 @@
         <div class="equation-tab-group fixed">
           <span class="equation-group-label">Fixed window</span>
           <div class="equation-tab-row" role="group" aria-label="Fixed-window update rules">
-            <button class="equation-tab" type="button" data-equation="fixed-residual" aria-pressed="true">
+            <button class="equation-tab" type="button" data-equation="fixed-residual" aria-pressed="false">
               <span class="tab-topline"><span class="tab-eq">Eq. 122</span><span class="tab-count">3 iterates</span></span>
               <span class="tab-name">Residual state</span>
             </button>
@@ -318,7 +318,7 @@
               <span class="tab-topline"><span class="tab-eq">Eq. 133</span><span class="tab-count">2 iterates</span></span>
               <span class="tab-name">Conventional iterate average</span>
             </button>
-            <button class="equation-tab" type="button" data-equation="corrected-weighted-growing" aria-pressed="false">
+            <button class="equation-tab" type="button" data-equation="corrected-weighted-growing" aria-pressed="true">
               <span class="tab-topline"><span class="tab-eq">Eq. 134</span><span class="tab-count">1 iterate</span></span>
               <span class="tab-name">Corrected weighted-average</span>
             </button>
@@ -459,7 +459,7 @@
         <section class="movement-section" id="movementSection" aria-labelledby="movementTitle">
           <div class="panel-heading">
             <div>
-              <h2 class="section-title" id="movementTitle">Step movement · log scale</h2>
+              <h2 class="section-title" id="movementTitle">Step changes · (log scale)</h2>
               <p class="section-note">Per-iteration change for each state; lower means steadier.</p>
             </div>
           </div>
@@ -649,10 +649,10 @@
 
     // --- Initial application state and canvas references ---
     const state = {
-      equation: "fixed-residual",
+      equation: "corrected-weighted-growing",
       algorithm: "4",
       m: 0,
-      epsilon: 0,
+      epsilon: 0.01,
       root: 1,
       lambda: 1,
       growingLambda: 4,
@@ -984,6 +984,11 @@
       if (!fixedCorrected) {
         state.m = 0;
         mInput.value = 0;
+      }
+
+      if (isGrowingAveraging()) {
+        state.epsilon = 0.01;
+        epsilonInput.value = 0.01;
       }
 
       // force epsilon to zero whenever it is not editable
@@ -1927,6 +1932,7 @@
       typesetMath(movementReadout);
     }
 
+
     function updateEquationDetails() {
       const equationNumbers = EQUATIONS[state.equation].equationNumbers;
       const formulas = [...EQUATIONS[state.equation].formula];
@@ -1992,6 +1998,7 @@
       state.model = createModel(state.equation);
       updateLegend();
       updateEquationDetails();
+      updateFormulaLayout();  
       updateStepFormula();
       updateReadout();
       drawAll();
@@ -2114,12 +2121,14 @@
 
     state.model = createModel(state.equation);
     updateProfileControls();
+    updateFormulaLayout();  
     updateAlgorithmControls();
     updateLegend();
     updateEquationDetails();
     updateReadout();
     drawAll();
     play();
+
   </script>
 </body>
 </html>
